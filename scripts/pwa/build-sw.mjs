@@ -34,12 +34,13 @@ const hashedAssets = walk(assetsDir)
 const mustExist = (url) => {
   const clean = url.split("?")[0];
   if (clean.endsWith("/")) return true;
-  if (clean === "/about" || clean === "/feedback") return true;
+  if (clean === "/guide" || clean === "/about" || clean === "/feedback") return true;
   return existsSync(join(publicDir, clean));
 };
 
 const required = [
   "/",
+  "/guide",
   "/about",
   "/feedback",
   "/manifest.webmanifest",

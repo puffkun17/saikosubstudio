@@ -503,6 +503,18 @@
   overflow: hidden;
 }
 
+.wb-inline--watch {
+  border-color: color-mix(in srgb, var(--state-warning) 58%, var(--rule-hair));
+}
+
+.wb-inline--watch .wb-inline__sheet {
+  background: color-mix(in srgb, var(--state-warning) 5%, var(--paper-raised));
+}
+
+.wb-inline--watch .wb-inline__k {
+  color: var(--state-warning);
+}
+
 /* Content (copy + category tags) and the action slot are separate rows of one grid.
    Actions stay in the top-right cell; they do not sit in the content flow. */
 .wb-inline__sheet {

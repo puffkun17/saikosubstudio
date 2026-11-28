@@ -845,60 +845,18 @@ export const TaskList: React.FC = () => {
             </p>
           )}
 
-          {/* 对齐方式：双栏选项 + TMDB 实时图文双轨说明 */}
+          {/* 双轨体检：本机即时预检 + TMDB 匹配台词预览 + 可逆策略开关 */}
           {!activeTask.isBilingualSingle && !isSingleLanguage && (
-            <div className="ds-section">
-              <div className="flex items-center gap-1.5">
-                <h4 className="ds-head">对齐方式</h4>
-                <InfoHint label="对齐方式说明">
-                  智能：按时间就近配对，孤立行多时自动改用精校。精校：完整对齐搜索，处理插入、删减与断句不一致，耗时更长。仅在两条分轨时生效。
-                </InfoHint>
-              </div>
-              <div className="align-choice grid gap-[var(--ds-gap-item)] sm:grid-cols-2" role="radiogroup" aria-label="对齐方式">
-                {([
-                  { id: 'standard', label: '智能', hint: '快速配对，异常自动切精校' },
-                  { id: 'industrial', label: '精校', hint: '全局搜寻，适合偏移或断句差异' },
-                ] as const).map((option) => {
-                  const active = alignmentMode === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => setAlignmentMode(option.id)}
-                      className="align-choice__item v4-focus-ring relative overflow-hidden"
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId={reduceMotion ? undefined : 'align-mode-active'}
-                          transition={reduceMotion ? { duration: 0 } : springNoBounce(MOTION_S.fast)}
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-[var(--accent)]"
-                        />
-                      )}
-                      <span className="inline-flex items-center gap-2 ds-body font-semibold">
-                        <span
-                          className={`h-2 w-2 rounded-full transition-colors ${active ? 'bg-[var(--accent)]' : 'bg-[var(--rule-strong)]'}`}
-                          aria-hidden="true"
-                        />
-                        {option.label}
-                      </span>
-                      <span className="ds-meta">{option.hint}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <AlignmentModeShowcase
-                mode={alignmentMode}
-                zhFile={activeTask.zh ?? null}
-                enFile={activeTask.en ?? null}
-                zhCount={zhCount}
-                enCount={getSubTitleCount(activeTask.en)}
-                tmdbData={tmdbData}
-                tmdbBackdrop={tmdbBackdrop}
-              />
-            </div>
+            <AlignmentModeShowcase
+              mode={alignmentMode}
+              onModeChange={setAlignmentMode}
+              zhFile={activeTask.zh ?? null}
+              enFile={activeTask.en ?? null}
+              zhCount={zhCount}
+              enCount={getSubTitleCount(activeTask.en)}
+              tmdbData={tmdbData}
+              tmdbBackdrop={tmdbBackdrop}
+            />
           )}
 
           {/* Configuration & Process Dock — sticky when ASS style decision is present */}

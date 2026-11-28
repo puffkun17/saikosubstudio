@@ -18,6 +18,8 @@ export interface MergeJobInput {
   commentaryText: string;
   mode: 'standard' | 'industrial';
   bilingualSingle: boolean;
+  /** When true on 'standard' (严格守轴), never silently auto-upgrade to industrial DP. */
+  strictTiming?: boolean;
 }
 
 export type MergeJobEvent =
@@ -44,7 +46,7 @@ export function executeMergeJob(input: MergeJobInput, emit: (e: MergeJobEvent) =
   let rows = input.mode === 'industrial'
     ? alignSubtitlesIndustrial(zh, en, comm, log, { onFallback: (info) => emit({ type: 'fallback', info, phase: 'primary' }) })
     : mergeSubtitles(zh, en, comm, log);
-  if (input.mode === 'standard' && measureMergeOrphanRate(rows) >= AUTO_INDUSTRIAL_ORPHAN_RATE) {
+  if (input.mode === 'standard' && !input.strictTiming && measureMergeOrphanRate(rows) >= AUTO_INDUSTRIAL_ORPHAN_RATE) {
     log('[合并] 智能对齐孤立行偏多，自动改用精校对齐', 'info');
     usedMode = 'industrial';
     rows = alignSubtitlesIndustrial(zh, en, comm, log, { onFallback: (info) => emit({ type: 'fallback', info, phase: 'auto-upgrade' }) });

@@ -20,6 +20,7 @@ export default defineConfig({
         rolldownOptions: {
           input: {
             main: resolve(root, "index.html"),
+            guide: resolve(root, "guide/index.html"),
             about: resolve(root, "about/index.html"),
             feedback: resolve(root, "feedback/index.html"),
           },

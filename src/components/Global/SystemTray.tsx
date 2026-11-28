@@ -4,7 +4,7 @@ import { enterWorkbenchTransition } from '@/core/stageFlags';
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 
 import { useLocationPathname } from '@/hooks/useLocationPathname';
-import { Archive, ArrowLeft, Menu, Minus, Moon, PenLine, Plus, RotateCcw, Scale, Sun, X } from 'lucide-react';
+import { Archive, ArrowLeft, BookOpen, Menu, Minus, Moon, PenLine, Plus, RotateCcw, Scale, Sun, X } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { MOTION_S, springNoBounce } from '@/core/motion';
 import { useShallow } from 'zustand/react/shallow';
@@ -236,7 +236,7 @@ export const SystemTray = () => {
   })));
   // 静态资源按目录托管，/feedback 会落在 /feedback/：先去掉结尾斜杠再判断。
   const routePath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  const isInfoPage = routePath === '/about' || routePath === '/feedback';
+  const isInfoPage = routePath === '/about' || routePath === '/feedback' || routePath === '/guide';
   const showLibrary = !isInfoPage;
   /** Narrow studio: workflow lives in bottom tray; status deck yields. */
   const showBottomWorkflow = isNarrowChrome && !isInfoPage;
@@ -436,10 +436,22 @@ export const SystemTray = () => {
           </button>
         )}
         <a
+          href="/guide"
+          className={`${trayCtrl}${routePath === '/guide' ? ' border-[var(--accent-line)] bg-[var(--accent-soft)] text-[var(--accent-text)]' : ''}`}
+          title="使用指南"
+          aria-label="使用指南"
+          aria-current={routePath === '/guide' ? 'page' : undefined}
+          onClick={confirmLeaveSession('/guide')}
+        >
+          <BookOpen className="system-tray__accent h-5 w-5 shrink-0 stroke-[2.25]" aria-hidden="true" />
+          <span className={trayLabel}>指南</span>
+        </a>
+        <a
           href="/about"
-          className={trayCtrl}
+          className={`${trayCtrl}${routePath === '/about' ? ' border-[var(--accent-line)] bg-[var(--accent-soft)] text-[var(--accent-text)]' : ''}`}
           title="隐私与版权"
           aria-label="隐私与版权"
+          aria-current={routePath === '/about' ? 'page' : undefined}
           onClick={confirmLeaveSession('/about')}
         >
           <Scale className="system-tray__accent h-5 w-5 shrink-0 stroke-[2.25]" aria-hidden="true" />
@@ -447,9 +459,10 @@ export const SystemTray = () => {
         </a>
         <a
           href="/feedback"
-          className={trayCtrl}
+          className={`${trayCtrl}${routePath === '/feedback' ? ' border-[var(--accent-line)] bg-[var(--accent-soft)] text-[var(--accent-text)]' : ''}`}
           title="反馈"
           aria-label="反馈"
+          aria-current={routePath === '/feedback' ? 'page' : undefined}
           onClick={confirmLeaveSession('/feedback')}
         >
           <PenLine className="system-tray__accent h-5 w-5 shrink-0 stroke-[2.25]" aria-hidden="true" />
@@ -657,6 +670,17 @@ export const SystemTray = () => {
                   )}
                 </button>
               )}
+              <a
+                href="/guide"
+                className="flex w-full items-center gap-3 rounded-md px-3 py-3 text-left text-[15px] font-semibold text-[var(--v4-text)] hover:bg-[var(--v4-accent-soft)]"
+                onClick={(event) => {
+                  confirmLeaveSession('/guide')(event);
+                  if (!event.defaultPrevented) setOpsMenuOpen(false);
+                }}
+              >
+                <BookOpen className="h-5 w-5 text-[var(--v4-accent-strong)]" aria-hidden="true" />
+                使用指南
+              </a>
               <a
                 href="/about"
                 className="flex w-full items-center gap-3 rounded-md px-3 py-3 text-left text-[15px] font-semibold text-[var(--v4-text)] hover:bg-[var(--v4-accent-soft)]"
