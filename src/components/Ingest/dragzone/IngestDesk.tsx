@@ -1,21 +1,18 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'motion/react';
-import { FilePlus, FolderPlus, LayoutGrid, Layers, List, RotateCcw, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ChevronDown, FilePlus, FolderPlus, HardDrive, Layers, List, Plus, X } from 'lucide-react';
 import { WorkflowContinueInFlow } from '@/components/Global/WorkflowChrome';
-import { LanguageMark } from '@/components/ui/FileFormatIcon';
+import { FileFormatIcon, LanguageMark, resolveFileFormat } from '@/components/ui/FileFormatIcon';
+import { MiddleTruncate } from '@/components/ui/MiddleTruncate';
 import { DeskVolumeIcon } from '@/components/Ingest/dragzone/DeskVolumeIcon';
+import { groupDisplayNames } from '@/components/Ingest/dragzone/QueueTree';
 import { CLEAR_CONFIRM_TIMEOUT_MS } from '@/components/Ingest/dragzone/QueueActionBar';
 import { FOLDER_UNSUPPORTED_HINT } from '@/components/Ingest/dragzone/environment';
 import { stageObjectMotion, useHandoffLayoutAllow } from '@/components/Ingest/dragzone/handoffLayout';
-import { groupDeskItems, normalizeDeskExt, type DeskExt, type DeskGroup } from '@/core/deskGrouping';
-import {
-  createShakeTracker,
-  isEditableKeyboardTarget,
-  recordShakeMove,
-  resetShakeTracker,
-} from '@/core/deskGestures';
+import { groupDeskItems, normalizeDeskExt, type DeskGroup } from '@/core/deskGrouping';
+import { createShakeTracker, recordShakeMove, resetShakeTracker } from '@/core/deskGestures';
 import { EASE_OUT, MOTION_S, springNoBounce } from '@/core/motion';
 import {
   formatBytes,
@@ -24,26 +21,29 @@ import {
 } from '@/components/Ingest/dragzone/preflight';
 
 type DeskItem = PreflightItem & { sizeBytes: number };
-type DeskLayoutMode = 'folio' | 'gallery';
 
 const LONG_MOVE = springNoBounce(MOTION_S.longMove);
+const TAB_SPRING = springNoBounce(MOTION_S.fast);
 
-const renderMiniGhostSvg = (ext: DeskExt) => {
-  const isAss = ext === 'ass';
-  const isArchive = ext === 'zip' || ext === 'rar' || ext === '7z';
-  if (isArchive) {
-    return `<svg viewBox="0 0 84 84" width="100%" height="100%" fill="none"><rect x="15" y="16" width="54" height="52" rx="7" fill="var(--paper-raised)" stroke="var(--desk-icon-rim-strong)" stroke-width="1"/><rect x="15" y="16" width="54" height="18" rx="6" fill="var(--ink-strong)"/></svg>`;
-  }
-  return `<svg viewBox="0 0 84 84" width="100%" height="100%" fill="none"><rect x="20" y="12" width="44" height="58" rx="7" fill="var(--paper-raised)" stroke="var(--desk-icon-rim)" stroke-width="1"/>${
-    isAss ? '<path d="M49 12 H64 V27 Z" fill="var(--accent)"/>' : ''
-  }</svg>`;
+const archiveSummaryText = (item: DeskItem): string | null => {
+  if (item.kind !== 'zip' && item.kind !== 'archive') return null;
+  if (item.archivePeekStatus === 'loading') return '正在读取压缩包目录…';
+  if (item.archivePeekStatus === 'error') return item.archivePeekError || item.note;
+  const n = item.archiveEntries?.length ?? 0;
+  return n > 0 ? `压缩包 · 内含 ${n} 条字幕轨` : item.note;
+};
+
+const subfolderOf = (item: DeskItem): string | null => {
+  if (!item.relativePath || item.relativePath === item.name) return null;
+  const dir = item.relativePath.slice(0, item.relativePath.length - item.name.length).replace(/\/$/, '');
+  return dir || null;
 };
 
 /**
- * Modern homepage mounted desk (v24):
- * - Loose mounted icons on the dot-matrix studio canvas (pick one, mount one).
- * - Mouse shake or button click triggers a GPU-only FLIP coalesce into stacked groups + trailing attribute folios.
- * - Floating command dock keeps <WorkflowContinueInFlow /> ("整理文件 >") permanently accessible to enter Act 2.
+ * Act 1 挂载阶段（Paper Ledger Intake Sheet）：
+ * - 清单视图：折叠共同前缀，突出各轨区分段、对齐语言牌与体积，支持直接单行移除与压缩包展开。
+ * - 智能叠放视图：仅在存在可叠放同源系列时提供「清单 / 归组叠放」切换（并保留晃动叠放）。
+ * - 集成底栏：承载「+ 添加」「清空（二次确认）」「整理文件 >」，无漂浮重阴影。
  */
 export const IngestDesk: React.FC<{
   queuedItems: PreflightItem[];
@@ -67,275 +67,82 @@ export const IngestDesk: React.FC<{
   shouldReduceMotion,
 }) => {
   const layoutAllow = useHandoffLayoutAllow();
+  const reduce = Boolean(shouldReduceMotion);
+
   const [isOrganized, setIsOrganized] = useState(false);
-  const [layoutMode, setLayoutMode] = useState<DeskLayoutMode>('folio');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [expandedArchiveKeys, setExpandedArchiveKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [isShaking, setIsShaking] = useState(false);
-  const [settledGroupIds, setSettledGroupIds] = useState<ReadonlySet<string>>(new Set());
 
-  const deskRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const shakeRef = useRef(createShakeTracker());
-  const shakeCueTimerRef = useRef<number | null>(null);
-  const deskMountedRef = useRef(true);
-  const flightHandleRef = useRef<{
-    rafId: number | null;
-    ghosts: HTMLElement[];
-    animations: Animation[];
-    timers: number[];
-  }>({ rafId: null, ghosts: [], animations: [], timers: [] });
-
-  const clearShakeCue = useCallback(() => {
-    if (shakeCueTimerRef.current != null) {
-      window.clearTimeout(shakeCueTimerRef.current);
-      shakeCueTimerRef.current = null;
-    }
-  }, []);
-
-  const clearDeskFlights = useCallback(() => {
-    const handle = flightHandleRef.current;
-    if (handle.rafId != null) {
-      window.cancelAnimationFrame(handle.rafId);
-      handle.rafId = null;
-    }
-    for (const anim of handle.animations) {
-      try { anim.cancel(); } catch { /* already finished */ }
-    }
-    handle.animations = [];
-    for (const ghost of handle.ghosts) {
-      ghost.remove();
-    }
-    handle.ghosts = [];
-    for (const timer of handle.timers) {
-      window.clearTimeout(timer);
-    }
-    handle.timers = [];
-  }, []);
-
-  useEffect(() => {
-    deskMountedRef.current = true;
-    const shake = shakeRef.current;
-    return () => {
-      deskMountedRef.current = false;
-      clearShakeCue();
-      resetShakeTracker(shake);
-      clearDeskFlights();
-    };
-  }, [clearDeskFlights, clearShakeCue]);
 
   const deskItems: DeskItem[] = useMemo(
     () => queuedItems.map((item) => ({ ...item, sizeBytes: item.file.size })),
     [queuedItems],
   );
-  const groups = useMemo(() => groupDeskItems(deskItems), [deskItems]);
 
-  // Clear confirmation timeout (matches QueueActionBar contract)
+  const { prefix: sharedPrefix, display: displayNames } = useMemo(
+    () => groupDisplayNames(deskItems.map((item) => item.name)),
+    [deskItems],
+  );
+
+  const groups = useMemo(() => groupDeskItems(deskItems), [deskItems]);
+  const hasStackableGroups = useMemo(() => groups.some((group) => group.isStack), [groups]);
+
   useEffect(() => {
     if (!confirmingClear) return;
     const timer = window.setTimeout(() => setConfirmingClear(false), CLEAR_CONFIRM_TIMEOUT_MS);
     return () => window.clearTimeout(timer);
   }, [confirmingClear]);
 
-  // Outside click / Escape to close Add popover
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !confirmingClear) return;
     const onPointerDown = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+      if (menuOpen && menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setMenuOpen(false);
       }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (menuOpen) setMenuOpen(false);
+      if (confirmingClear) setConfirmingClear(false);
     };
     document.addEventListener('mousedown', onPointerDown);
-    return () => document.removeEventListener('mousedown', onPointerDown);
-  }, [menuOpen]);
-
-  useEffect(() => {
-    if (isOrganized || isParsing || queuedItems.length === 0) {
-      resetShakeTracker(shakeRef.current);
-      clearShakeCue();
-    }
-  }, [clearShakeCue, isOrganized, isParsing, queuedItems.length]);
-
-  const runFlipOrganize = useCallback(() => {
-    if (isParsing || queuedItems.length === 0 || isOrganized) return;
-    clearDeskFlights();
-    resetShakeTracker(shakeRef.current);
-    clearShakeCue();
-    const root = deskRef.current;
-    const reduce = Boolean(shouldReduceMotion);
-
-    // 1. FIRST: single batched DOM read of all loose icon bounding boxes
-    const origins = new Map<string, { rect: DOMRect; ext: DeskExt }>();
-    if (!reduce && root) {
-      root.querySelectorAll<HTMLElement>('[data-desk-loose-tile]').forEach((tile) => {
-        const key = tile.dataset.fileKey;
-        const icon = tile.querySelector<HTMLElement>('.desk-icon-canvas');
-        if (key && icon) {
-          origins.set(key, {
-            rect: icon.getBoundingClientRect(),
-            ext: (tile.dataset.ext as DeskExt) || 'srt',
-          });
-        }
-      });
-    }
-
-    // 2. LAST: commit organized state and run FLIP in the next animation frame
-    setIsOrganized(true);
-    setSelectedId(null);
-
-    if (reduce || origins.size === 0) return;
-
-    const handle = flightHandleRef.current;
-    handle.rafId = window.requestAnimationFrame(() => {
-      handle.rafId = null;
-      if (!deskMountedRef.current) return;
-      const container = deskRef.current;
-      if (!container) return;
-
-      const targetByKey = new Map<string, { rect: DOMRect; groupId: string }>();
-      container.querySelectorAll<HTMLElement>('[data-desk-group-id]').forEach((unitEl) => {
-        const gid = unitEl.dataset.deskGroupId;
-        const iconEl = unitEl.querySelector<HTMLElement>('.desk-icon-canvas');
-        if (!gid || !iconEl) return;
-        const trect = iconEl.getBoundingClientRect();
-        const group = groups.find((g) => g.id === gid);
-        group?.items.forEach((it) => targetByKey.set(it.key, { rect: trect, groupId: gid }));
-      });
-
-      const fragment = document.createDocumentFragment();
-      const flights: Array<{ el: HTMLDivElement; dx: number; dy: number; delay: number; groupId: string }> = [];
-      let index = 0;
-
-      origins.forEach((orig, key) => {
-        const target = targetByKey.get(key);
-        if (!target) return;
-        const ghost = document.createElement('div');
-        ghost.style.cssText = `
-          position: fixed;
-          left: ${orig.rect.left}px;
-          top: ${orig.rect.top}px;
-          width: ${orig.rect.width}px;
-          height: ${orig.rect.height}px;
-          pointer-events: none;
-          z-index: 90;
-          will-change: transform, opacity;
-        `;
-        ghost.innerHTML = renderMiniGhostSvg(orig.ext);
-        fragment.appendChild(ghost);
-        flights.push({
-          el: ghost,
-          dx: target.rect.left - orig.rect.left,
-          dy: target.rect.top - orig.rect.top,
-          delay: Math.min(index * 16, 110),
-          groupId: target.groupId,
-        });
-        index += 1;
-      });
-
-      if (flights.length === 0) return;
-      handle.ghosts.push(...flights.map((flight) => flight.el));
-      document.body.appendChild(fragment);
-
-      let completed = 0;
-      const settled = new Set<string>();
-      for (const flight of flights) {
-        settled.add(flight.groupId);
-        const anim = flight.el.animate(
-          [
-            { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
-            { transform: `translate3d(${flight.dx}px, ${flight.dy}px, 0) scale(0.92)`, opacity: 0.14 },
-          ],
-          {
-            duration: 320,
-            delay: flight.delay,
-            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
-            fill: 'forwards',
-          },
-        );
-        handle.animations.push(anim);
-        anim.onfinish = () => {
-          if (!deskMountedRef.current) return;
-          flight.el.remove();
-          handle.ghosts = handle.ghosts.filter((node) => node !== flight.el);
-          completed += 1;
-          if (completed === flights.length) {
-            setSettledGroupIds(new Set(settled));
-            const timer = window.setTimeout(() => {
-              handle.timers = handle.timers.filter((id) => id !== timer);
-              if (!deskMountedRef.current) return;
-              setSettledGroupIds(new Set());
-            }, 280);
-            handle.timers.push(timer);
-          }
-        };
-      }
-    });
-  }, [clearDeskFlights, clearShakeCue, groups, isOrganized, isParsing, queuedItems.length, shouldReduceMotion]);
-
-  // Keyboard ergonomics on the mounted desk (`R` organize/unstack, `Esc` deselect, `ArrowUp`/`ArrowDown` navigate)
-  useEffect(() => {
-    if (isParsing || queuedItems.length === 0) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (isEditableKeyboardTarget(event.target) || isEditableKeyboardTarget(document.activeElement)) {
-        return;
-      }
-      if (event.key.toLowerCase() === 'r' && !event.metaKey && !event.ctrlKey) {
-        event.preventDefault();
-        if (isOrganized) {
-          setIsOrganized(false);
-          setSelectedId(null);
-        } else {
-          runFlipOrganize();
-        }
-      } else if (event.key === 'Escape') {
-        setSelectedId(null);
-        setMenuOpen(false);
-        setConfirmingClear(false);
-      } else if (isOrganized && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-        if (groups.length === 0) return;
-        event.preventDefault();
-        const cur = groups.findIndex((g) => g.id === selectedId);
-        const nextIdx = event.key === 'ArrowDown'
-          ? (cur < 0 ? 0 : Math.min(cur + 1, groups.length - 1))
-          : (cur <= 0 ? groups.length - 1 : cur - 1);
-        setSelectedId(groups[nextIdx].id);
-      }
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [groups, isOrganized, isParsing, queuedItems.length, runFlipOrganize, selectedId]);
+  }, [confirmingClear, menuOpen]);
 
-  // Horizontal shake: sampling stays in a ref. Only a run of long reversals organizes.
+  useEffect(() => {
+    if (isOrganized || isParsing || !hasStackableGroups) {
+      resetShakeTracker(shakeRef.current);
+    }
+  }, [hasStackableGroups, isOrganized, isParsing]);
+
   const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (isParsing || isOrganized || queuedItems.length === 0) {
+    if (isParsing || isOrganized || !hasStackableGroups) {
       resetShakeTracker(shakeRef.current);
       return;
     }
     const result = recordShakeMove(shakeRef.current, event.clientX, Date.now());
-    if (result === 'none') return;
     if (result === 'trigger') {
-      clearShakeCue();
-      setIsShaking(false);
-      runFlipOrganize();
-      return;
+      resetShakeTracker(shakeRef.current);
+      setIsOrganized(true);
+      setSelectedGroupId(groups.find((g) => g.isStack)?.id ?? null);
     }
-    // 'cue' after two counted reversals — do not setState on ordinary movement.
-    setIsShaking(true);
-    clearShakeCue();
-    shakeCueTimerRef.current = window.setTimeout(() => {
-      shakeCueTimerRef.current = null;
-      if (!deskMountedRef.current) return;
-      setIsShaking(false);
-    }, 400);
   };
 
-  const formatArchivePeekSummary = (item: DeskItem) => {
-    if (item.kind !== 'zip' && item.kind !== 'archive') return item.note;
-    if (item.archivePeekStatus === 'loading') return '正在读取包内目录…';
-    if (item.archivePeekStatus === 'error') return item.archivePeekError || item.note;
-    const n = item.archiveEntries?.length ?? 0;
-    return n > 0 ? `压缩包分区 · 内含 ${n} 条字幕轨` : item.note;
+  const toggleArchiveExpand = (key: string) => {
+    setExpandedArchiveKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   };
 
   const renderGroupDrawerItems = (group: DeskGroup<DeskItem>) => {
@@ -344,16 +151,26 @@ export const IngestDesk: React.FC<{
       if (entries.length === 0) {
         return <span className="desk-ep-chip">{group.items[0].note}</span>;
       }
-      return entries.slice(0, 24).map((entry) => (
+      const { display: entryDisplay } = groupDisplayNames(entries.slice(0, 24).map((entry) => entry.name));
+      return entries.slice(0, 24).map((entry, idx) => (
         <span key={entry.objectId || entry.name} className="desk-ep-chip">
-          <span>{entry.name}</span>
+          <FileFormatIcon format={resolveFileFormat(entry.name)} size="sm" showLabel={false} />
+          <span className="truncate">{entryDisplay[idx] ?? entry.name}</span>
+          <LanguageMark
+            label={entry.languageLabel}
+            languagePair={entry.languagePair}
+            size="sm"
+            showLabel={false}
+          />
         </span>
       ));
     }
-    return group.items.map((item) => (
+
+    const { display: itemDisplay } = groupDisplayNames(group.items.map((it) => it.name));
+    return group.items.map((item, idx) => (
       <span key={item.key} className="desk-ep-chip">
-        <span>{item.name}</span>
-        <span className="text-[11px] text-[var(--ink-faint)]">{formatBytes(item.sizeBytes)}</span>
+        <span className="truncate">{itemDisplay[idx] ?? item.name}</span>
+        <span className="text-[11px] tabular-nums text-[var(--ink-faint)]">{formatBytes(item.sizeBytes)}</span>
         {!isParsing && (
           <button
             type="button"
@@ -371,357 +188,502 @@ export const IngestDesk: React.FC<{
     ));
   };
 
+  const showContextStrip = !isParsing && (Boolean(sharedPrefix) || hasStackableGroups);
+  const showStackView = isOrganized && hasStackableGroups;
+
   return (
     <div
-      ref={deskRef}
       className="relative flex min-h-0 flex-1 flex-col"
       onMouseMove={handleMouseMove}
-      onClick={() => setSelectedId(null)}
     >
-      {/* Shake / Status Cue Strip */}
-      {!isParsing && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-          <div className="inline-flex items-center gap-2 text-xs font-medium text-[var(--ink-muted)] md:text-[13px]">
-            <span
-              className={`h-2 w-2 rounded-full ${isOrganized ? 'bg-[var(--accent)]' : 'bg-[var(--ink-muted)]'}`}
-              aria-hidden="true"
-            />
-            <span>
-              {isOrganized
-                ? `已按同源规律归组为 ${groups.length} 组（共 ${queuedItems.length} 项）`
-                : `桌面已挂载 ${queuedItems.length} 项 · 选一个多一个`}
-            </span>
+      {/* Contextual Strip: Shared prefix folding & optional stack view toggle (only when applicable) */}
+      {showContextStrip && (
+        <div className="desk-context-strip" data-desk-context-strip>
+          <div className="flex min-w-0 flex-1 items-baseline gap-2">
+            {sharedPrefix ? (
+              <>
+                <span className="shrink-0 text-[11px] font-medium tracking-wide text-[var(--ink-faint)]">
+                  共同前缀
+                </span>
+                <MiddleTruncate
+                  text={sharedPrefix}
+                  keepTail={12}
+                  title={sharedPrefix}
+                  className="min-w-0 font-mono text-xs text-[var(--ink-body)]"
+                />
+              </>
+            ) : (
+              <span className="text-xs text-[var(--ink-muted)]">
+                可切换按系列叠放查看
+              </span>
+            )}
           </div>
-          {!isOrganized && (
-            <span className={`desk-shake-chip ${isShaking ? 'is-shaking' : ''}`}>
-              晃动鼠标或点「归组叠放」归组
-            </span>
+
+          {hasStackableGroups && (
+            <div className="desk-view-segment" role="tablist" aria-label="清单视图">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!showStackView}
+                className={`desk-view-tab ${!showStackView ? 'is-active' : ''}`}
+                onClick={() => {
+                  setIsOrganized(false);
+                  setSelectedGroupId(null);
+                }}
+              >
+                {!showStackView && (
+                  <motion.span
+                    layoutId={reduce ? undefined : 'desk-view-active'}
+                    transition={reduce ? { duration: 0 } : TAB_SPRING}
+                    className="desk-view-tab-bg"
+                    aria-hidden="true"
+                  />
+                )}
+                <List className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
+                <span className="relative z-10">清单</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={showStackView}
+                className={`desk-view-tab ${showStackView ? 'is-active' : ''}`}
+                onClick={() => {
+                  setIsOrganized(true);
+                  setSelectedGroupId(null);
+                }}
+                data-desk-stack-toggle
+              >
+                {showStackView && (
+                  <motion.span
+                    layoutId={reduce ? undefined : 'desk-view-active'}
+                    transition={reduce ? { duration: 0 } : TAB_SPRING}
+                    className="desk-view-tab-bg"
+                    aria-hidden="true"
+                  />
+                )}
+                <Layers className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
+                <span className="relative z-10">叠放 · {groups.length}</span>
+              </button>
+            </div>
           )}
         </div>
       )}
 
-      {/* Loose Mounted Grid OR Organized Folio Stream / Desktop Shelf */}
-      <div className={`min-h-0 flex-1 ${!isParsing ? 'pb-16' : ''}`}>
-        <motion.div
-          key={isOrganized ? layoutMode : 'loose'}
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: shouldReduceMotion ? 0 : MOTION_S.fast, ease: EASE_OUT }}
-        >
-        {!isOrganized ? (
-          <div className="desk-loose-grid">
-            {deskItems.map((item) => {
-              const ext = normalizeDeskExt(item.name);
-              const sel = selectedId === item.key;
-              const entryCount = item.archiveEntries?.length ?? 0;
-              return (
-                <motion.div
-                  key={item.objectId}
-                  {...stageObjectMotion(item.objectId, shouldReduceMotion, layoutAllow)}
-                  data-stage-object={item.objectId}
-                  data-desk-loose-tile
-                  data-file-key={item.key}
-                  data-ext={ext}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setSelectedId(sel ? null : item.key);
-                  }}
-                  transition={{ duration: shouldReduceMotion ? MOTION_S.reduced : MOTION_S.slow, ease: EASE_OUT, layout: LONG_MOVE }}
-                  className={`desk-loose-tile desk-interactive-unit ${sel ? 'is-selected' : ''} ${!item.accepted ? 'is-rejected' : ''}`}
-                >
-                  <DeskVolumeIcon ext={ext} count={1} />
-                  <span className="desk-loose-name" title={item.relativePath || item.name}>
-                    {item.name}
-                  </span>
-                  <span className="desk-loose-meta">
-                    {entryCount > 0 ? `${ext.toUpperCase()} · ${entryCount} 轨` : formatBytes(item.sizeBytes)}
-                  </span>
-                  {sel && !isParsing && (
-                    <button
-                      type="button"
-                      className="ui-action ui-action--quiet mt-0.5 !h-6 !px-2 !text-xs text-[var(--state-danger)]"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onRemoveFile(item.key);
-                      }}
-                    >
-                      移出
-                    </button>
-                  )}
-                </motion.div>
-              );
-            })}
-          </div>
-        ) : layoutMode === 'folio' ? (
-          <div className="desk-folio-stream">
-            {groups.map((group) => {
-              const sel = selectedId === group.id;
-              const settled = settledGroupIds.has(group.id);
-              const firstItem = group.items[0];
-              const langs = languagesForItem(firstItem);
-              const leadObjectId = firstItem.objectId;
-              const desc = group.isStack
-                ? `${group.ext.toUpperCase()} 同源序列（${group.continuityNote || `共 ${group.items.length} 份`}） · ${formatBytes(group.totalBytes)}`
-                : `${formatArchivePeekSummary(firstItem)} · ${formatBytes(group.totalBytes)}`;
+      {/* Main Content: Paper Ledger List OR Organized Series Stack */}
+      <div className="min-h-0 flex-1">
+        {!showStackView ? (
+          <div className="desk-ledger-list" data-desk-ledger-list>
+            <AnimatePresence initial={false}>
+              {deskItems.map((item, index) => {
+                const ext = normalizeDeskExt(item.name);
+                const isArchive = item.kind === 'zip' || item.kind === 'archive';
+                const entries = item.archiveEntries ?? [];
+                const canExpandArchive = isArchive && entries.length > 0;
+                const isExpanded = canExpandArchive && expandedArchiveKeys.has(item.key);
+                const archiveNote = archiveSummaryText(item);
+                const folderNote = subfolderOf(item);
+                const langs = languagesForItem(item);
+                const secondaryText = !item.accepted
+                  ? item.note
+                  : archiveNote || folderNote;
+                const archivePrefixSplit = isExpanded
+                  ? groupDisplayNames(entries.slice(0, 24).map((entry) => entry.name))
+                  : null;
+                const entryPrefix = archivePrefixSplit?.prefix ?? null;
+                const entryDisplay = archivePrefixSplit?.display ?? [];
 
-              return (
-                <div
-                  key={group.id}
-                  data-desk-group-id={group.id}
-                  className={`desk-folio-row desk-interactive-unit ${sel ? 'is-selected' : ''} ${settled ? 'is-settled' : ''}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setSelectedId(sel ? null : group.id);
-                  }}
-                >
+                return (
                   <motion.div
-                    {...stageObjectMotion(leadObjectId, shouldReduceMotion, layoutAllow)}
-                    data-stage-object={leadObjectId}
-                    className="desk-detached-icon"
+                    key={item.objectId}
+                    {...stageObjectMotion(item.objectId, shouldReduceMotion, layoutAllow)}
+                    initial={reduce ? false : { opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduce ? { opacity: 0 } : { opacity: 0, transition: { duration: MOTION_S.exit, ease: EASE_OUT } }}
+                    transition={
+                      reduce
+                        ? { duration: 0 }
+                        : { duration: MOTION_S.base, ease: EASE_OUT, layout: LONG_MOVE }
+                    }
+                    data-stage-object={item.objectId}
+                    data-desk-file-row
+                    data-file-key={item.key}
+                    data-ext={ext}
+                    className={`desk-ledger-item ${!item.accepted ? 'is-rejected' : ''}`}
                   >
-                    <DeskVolumeIcon ext={group.ext} count={group.items.length} />
-                  </motion.div>
-                  <div className="desk-folio-card">
-                    <div className="desk-folio-head">
-                      <span className="desk-folio-title" title={group.displayTitle}>
-                        {group.displayTitle}
-                      </span>
-                      <div className="flex flex-wrap items-center gap-1.5">
+                    <div
+                      className={`desk-ledger-row ${canExpandArchive ? 'cursor-pointer' : ''}`}
+                      onClick={canExpandArchive ? () => toggleArchiveExpand(item.key) : undefined}
+                    >
+                      <FileFormatIcon
+                        format={resolveFileFormat(item.name)}
+                        size="md"
+                        tone={item.accepted ? 'default' : 'faint'}
+                      />
+
+                      <div className="min-w-0">
+                        <p
+                          className={`text-sm font-medium leading-snug md:text-[15px] ${
+                            item.accepted ? 'text-[var(--ink-strong)]' : 'text-[var(--state-danger)]'
+                          }`}
+                          data-desk-file-name
+                        >
+                          <MiddleTruncate
+                            text={displayNames[index] ?? item.name}
+                            title={item.relativePath || item.name}
+                          />
+                        </p>
+                        {secondaryText && (
+                          <p
+                            className={`mt-0.5 truncate text-xs ${
+                              item.accepted ? 'text-[var(--ink-muted)]' : 'text-[var(--state-danger)]'
+                            }`}
+                          >
+                            {secondaryText}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="desk-ledger-lang" data-desk-lang-col>
                         {langs.slice(0, 2).map((spec) => (
                           <LanguageMark
-                            key={`${group.id}:${spec.pair ? `${spec.pair.primary}+${spec.pair.secondary}` : spec.label}`}
+                            key={`${item.key}:${spec.pair ? `${spec.pair.primary}+${spec.pair.secondary}` : spec.label}`}
                             label={spec.label}
                             languagePair={spec.pair}
                             size="sm"
                           />
                         ))}
-                        <span className={`desk-kind-badge ${group.isStack ? 'is-stack' : ''}`}>
-                          {group.isStack ? `叠放组 ×${group.items.length}` : group.ext === 'zip' || group.ext === 'rar' || group.ext === '7z' ? '压缩分区' : '单份样式'}
-                        </span>
+                        {langs.length > 2 && (
+                          <span
+                            className="inline-flex h-[18px] items-center rounded-[var(--pt-radius-sm)] border border-[var(--rule-hair)] bg-[var(--paper-sunken)] px-1.5 font-mono text-[10.5px] font-medium text-[var(--ink-muted)]"
+                            title={langs.slice(2).map((s) => s.label).join('、')}
+                          >
+                            +{langs.length - 2}
+                          </span>
+                        )}
                       </div>
-                    </div>
-                    <div className="desk-folio-meta">
-                      <span>{desc}</span>
-                      <span className="inline-flex items-center gap-2 text-xs text-[var(--ink-faint)]">
-                        <span>{sel ? '▾ 明细已展开' : '点选展开附页'}</span>
+
+                      <span className="desk-ledger-size tabular-nums text-xs text-[var(--ink-faint)]">
+                        {formatBytes(item.sizeBytes)}
+                      </span>
+
+                      <div className="desk-ledger-actions">
+                        {canExpandArchive && (
+                          <button
+                            type="button"
+                            className="desk-ledger-icon-btn"
+                            aria-expanded={isExpanded}
+                            aria-label={`${isExpanded ? '收起' : '展开'} ${item.name} 内含字幕`}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              toggleArchiveExpand(item.key);
+                            }}
+                          >
+                            <ChevronDown
+                              className={`h-4 w-4 transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''}`}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        )}
                         {!isParsing && (
                           <button
                             type="button"
-                            className="ui-action ui-action--quiet !h-6 !px-1.5 !text-xs"
+                            className="desk-ledger-icon-btn desk-ledger-remove"
+                            aria-label={`移出 ${item.name}`}
                             onClick={(event) => {
                               event.stopPropagation();
-                              onRemoveKeys(group.items.map((it) => it.key));
+                              onRemoveFile(item.key);
                             }}
+                            data-desk-remove-file
                           >
-                            移除
+                            <X className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
                           </button>
                         )}
-                      </span>
-                    </div>
-                    <div className="desk-folio-drawer-wrap">
-                      <div className="desk-folio-drawer-inner">
-                        <div className="desk-folio-drawer-content">
-                          {renderGroupDrawerItems(group)}
-                        </div>
                       </div>
                     </div>
-                  </div>
-                </div>
-              );
-            })}
+
+                    <AnimatePresence initial={false}>
+                      {isExpanded && (
+                        <motion.div
+                          initial={reduce ? false : { height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                          transition={{ duration: reduce ? 0 : MOTION_S.fast, ease: EASE_OUT }}
+                          className="overflow-hidden"
+                        >
+                          <div className="desk-drawer">
+                            {entryPrefix && (
+                              <p className="flex min-w-0 items-baseline gap-1.5 pb-1 text-[11px] text-[var(--ink-faint)]">
+                                <span className="shrink-0">包内前缀</span>
+                                <MiddleTruncate
+                                  text={entryPrefix}
+                                  keepTail={12}
+                                  title={entryPrefix}
+                                  className="min-w-0 font-mono text-[11.5px] text-[var(--ink-muted)]"
+                                />
+                              </p>
+                            )}
+                            {entries.slice(0, 24).map((entry, idx) => (
+                              <div key={entry.objectId || entry.name} className="desk-drawer-entry">
+                                <FileFormatIcon format={resolveFileFormat(entry.name)} size="sm" showLabel={false} />
+                                <MiddleTruncate
+                                  text={entryDisplay[idx] ?? entry.name}
+                                  title={entry.name}
+                                  className="min-w-0 flex-1 text-xs font-medium text-[var(--ink-body)]"
+                                />
+                                <LanguageMark
+                                  label={entry.languageLabel}
+                                  languagePair={entry.languagePair}
+                                  size="sm"
+                                />
+                              </div>
+                            ))}
+                            {entries.length > 24 && (
+                              <p className="pt-1 text-xs text-[var(--ink-faint)]">
+                                仅展示前 24 条（共 {entries.length} 条）
+                              </p>
+                            )}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
           </div>
         ) : (
-          <div className="desk-gallery">
+          <div className="desk-stack-list" data-desk-stack-list>
             {groups.map((group) => {
-              const sel = selectedId === group.id;
+              const sel = selectedGroupId === group.id;
               const firstItem = group.items[0];
               const langs = languagesForItem(firstItem);
+              const desc = group.isStack
+                ? `${group.ext.toUpperCase()} 同源序列（${group.continuityNote || `共 ${group.items.length} 份`}） · ${formatBytes(group.totalBytes)}`
+                : `${archiveSummaryText(firstItem) || firstItem.note} · ${formatBytes(group.totalBytes)}`;
+
               return (
                 <div
                   key={group.id}
                   data-desk-group-id={group.id}
-                  className={`desk-gallery-unit desk-interactive-unit ${sel ? 'is-selected' : ''}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setSelectedId(sel ? null : group.id);
-                  }}
+                  className={`desk-stack-group ${sel ? 'is-expanded' : ''}`}
                 >
-                  <motion.div
-                    {...stageObjectMotion(firstItem.objectId, shouldReduceMotion, layoutAllow)}
-                    data-stage-object={firstItem.objectId}
+                  <div
+                    className="desk-stack-row cursor-pointer"
+                    onClick={() => setSelectedGroupId(sel ? null : group.id)}
                   >
-                    <DeskVolumeIcon ext={group.ext} count={group.items.length} />
-                  </motion.div>
-                  <div className="desk-gallery-rider">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="min-w-0 truncate text-sm font-semibold text-[var(--ink-strong)]" title={group.displayTitle}>
-                        {group.displayTitle}
-                      </span>
-                      <span className={`desk-kind-badge ${group.isStack ? 'is-stack' : ''}`}>×{group.items.length}</span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--ink-muted)]">
-                      {langs[0] && (
-                        <LanguageMark label={langs[0].label} languagePair={langs[0].pair} size="sm" />
-                      )}
-                      <span>{formatBytes(group.totalBytes)}</span>
-                    </div>
-                    {sel && (
-                      <div className="desk-folio-drawer-content mt-2 border-t border-[var(--rule-hair)] pt-2">
-                        {renderGroupDrawerItems(group)}
+                    <motion.div
+                      {...stageObjectMotion(firstItem.objectId, shouldReduceMotion, layoutAllow)}
+                      data-stage-object={firstItem.objectId}
+                      className="flex shrink-0 items-center justify-center"
+                    >
+                      <DeskVolumeIcon ext={group.ext} count={group.items.length} />
+                    </motion.div>
+
+                    <div className="min-w-0">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="min-w-0 truncate text-sm font-semibold text-[var(--ink-strong)] md:text-[15px]" title={group.displayTitle}>
+                          {group.displayTitle}
+                        </span>
+                        {!group.isStack && (
+                          <span className="desk-kind-badge">
+                            {group.ext === 'zip' || group.ext === 'rar' || group.ext === '7z' ? '压缩包' : '单文件'}
+                          </span>
+                        )}
                       </div>
-                    )}
+                      <p className="mt-0.5 truncate text-xs text-[var(--ink-muted)]">{desc}</p>
+                    </div>
+
+                    <div className="desk-ledger-lang">
+                      {langs.slice(0, 2).map((spec) => (
+                        <LanguageMark
+                          key={`${group.id}:${spec.pair ? `${spec.pair.primary}+${spec.pair.secondary}` : spec.label}`}
+                          label={spec.label}
+                          languagePair={spec.pair}
+                          size="sm"
+                        />
+                      ))}
+                    </div>
+
+                    <div className="desk-ledger-actions">
+                      <button
+                        type="button"
+                        className="desk-ledger-icon-btn"
+                        aria-expanded={sel}
+                        aria-label={`${sel ? '收起' : '展开'} ${group.displayTitle} 明细`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setSelectedGroupId(sel ? null : group.id);
+                        }}
+                      >
+                        <ChevronDown
+                          className={`h-4 w-4 transition-transform duration-150 ${sel ? 'rotate-180' : ''}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                      {!isParsing && (
+                        <button
+                          type="button"
+                          className="desk-ledger-icon-btn desk-ledger-remove"
+                          aria-label={`移除 ${group.displayTitle}`}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onRemoveKeys(group.items.map((it) => it.key));
+                          }}
+                        >
+                          <X className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
                   </div>
+
+                  <AnimatePresence initial={false}>
+                    {sel && (
+                      <motion.div
+                        initial={reduce ? false : { height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                        transition={{ duration: reduce ? 0 : MOTION_S.fast, ease: EASE_OUT }}
+                        className="overflow-hidden"
+                      >
+                        <div className="desk-drawer desk-drawer--chips">
+                          {renderGroupDrawerItems(group)}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
             })}
           </div>
         )}
-        </motion.div>
       </div>
 
-      {/* Floating Command Dock — ALWAYS keeps <WorkflowContinueInFlow /> ("整理文件 >") reachable! */}
+      {/* Integrated Paper Ledger Footer Bar */}
       {!isParsing && (
-        <div className="desk-floating-dock-anchor" onClick={(event) => event.stopPropagation()}>
-          {confirmingClear ? (
-            <div
-              className="desk-floating-dock desk-floating-dock--confirm"
-              data-queue-action-bar
-              data-queue-clear-confirm
-              role="group"
-              aria-label="确认清空"
-            >
-              <span className="px-1.5 text-sm font-medium text-[var(--ink-muted)]">
-                清空 {queuedItems.length} 项？
-              </span>
-              <button type="button" className="ui-action ui-action--quiet" onClick={() => setConfirmingClear(false)}>
-                取消
-              </button>
-              <button
-                type="button"
-                className="ui-action ui-action--danger"
-                onClick={() => {
-                  setConfirmingClear(false);
-                  onClear();
-                }}
-                data-queue-clear-yes
+        <footer className="desk-footer-bar">
+          <AnimatePresence mode="wait" initial={false}>
+            {confirmingClear ? (
+              <motion.div
+                key="confirm"
+                initial={reduce ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={reduce ? undefined : { opacity: 0 }}
+                transition={{ duration: reduce ? 0 : MOTION_S.fast, ease: EASE_OUT }}
+                className="desk-footer-confirm"
+                data-queue-action-bar
+                data-queue-clear-confirm
+                role="group"
+                aria-label="确认清空"
               >
-                清空
-              </button>
-            </div>
-          ) : (
-            <div className="desk-floating-dock" data-queue-action-bar>
-              <div className="relative" ref={menuRef}>
-                <button
-                  type="button"
-                  onClick={() => setMenuOpen((open) => !open)}
-                  className="ui-action ui-action--secondary !h-8 !px-2.5 !text-[13px]"
-                  aria-expanded={menuOpen}
-                  aria-haspopup="menu"
-                  data-queue-add
-                >
-                  <FilePlus className="h-3.5 w-3.5 text-[var(--accent-text)]" aria-hidden="true" />
-                  <span>+ 添加</span>
-                </button>
-                {menuOpen && (
-                  <div role="menu" className="ui-menu absolute bottom-full left-0 z-30 mb-2 min-w-[11.5rem]">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-sm text-[var(--ink-strong)] hover:bg-[var(--accent-soft)]"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        onPickFiles();
-                      }}
-                    >
-                      <FilePlus className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
-                      <span>文件 / 压缩包</span>
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className={`flex w-full items-center gap-2 border-t border-[var(--rule-hair)] px-3.5 py-2.5 text-left text-sm ${
-                        folderPickSupported
-                          ? 'text-[var(--ink-strong)] hover:bg-[var(--accent-soft)]'
-                          : 'cursor-help text-[var(--ink-faint)]'
-                      }`}
-                      title={folderPickSupported ? undefined : FOLDER_UNSUPPORTED_HINT}
-                      aria-disabled={!folderPickSupported || undefined}
-                      onClick={() => {
-                        setMenuOpen(false);
-                        onPickFolder();
-                      }}
-                    >
-                      <FolderPlus className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
-                      <span>{folderPickSupported ? '文件夹' : '文件夹（不可用）'}</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {!isOrganized ? (
-                <button
-                  type="button"
-                  onClick={runFlipOrganize}
-                  className="ui-action ui-action--secondary !h-8 !px-2.5 !text-[13px]"
-                  title="将同名/规律命名的字幕在桌面归组叠放（快捷键 R，不会开始整理文件）"
-                >
-                  <Layers className="h-3.5 w-3.5 text-[var(--accent-text)]" aria-hidden="true" />
-                  <span>归组叠放</span>
-                </button>
-              ) : (
-                <>
+                <span className="text-sm font-medium text-[var(--ink-body)]">
+                  确定清空清单里的 {queuedItems.length} 项文件？
+                </span>
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
+                    className="ui-action ui-action--quiet !h-9 !px-3 !text-[13px]"
+                    onClick={() => setConfirmingClear(false)}
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    className="ui-action ui-action--danger !h-9 !px-3.5 !text-[13px]"
                     onClick={() => {
-                      setIsOrganized(false);
-                      setSelectedId(null);
+                      setConfirmingClear(false);
+                      onClear();
                     }}
-                    className="ui-action ui-action--quiet !h-8 !px-2 !text-[13px]"
-                    title="返回散落挂载视图 (快捷键 R)"
+                    data-queue-clear-yes
                   >
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>打散</span>
+                    清空
                   </button>
+                </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="bar"
+                initial={reduce ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={reduce ? undefined : { opacity: 0 }}
+                transition={{ duration: reduce ? 0 : MOTION_S.fast, ease: EASE_OUT }}
+                className="desk-footer-row"
+                data-queue-action-bar
+              >
+                <div className="desk-footer-tools">
+                  <div className="relative" ref={menuRef}>
+                    <button
+                      type="button"
+                      onClick={() => setMenuOpen((open) => !open)}
+                      className="ui-action ui-action--secondary !h-9 !px-3 !text-[13px]"
+                      aria-expanded={menuOpen}
+                      aria-haspopup="menu"
+                      data-queue-add
+                    >
+                      <Plus className="h-3.5 w-3.5 text-[var(--accent-text)]" aria-hidden="true" />
+                      <span>继续添加</span>
+                    </button>
+                    {menuOpen && (
+                      <div role="menu" className="ui-menu absolute bottom-full left-0 z-30 mb-2 min-w-[11.5rem]">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-sm text-[var(--ink-strong)] hover:bg-[var(--accent-soft)]"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            onPickFiles();
+                          }}
+                        >
+                          <FilePlus className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
+                          <span>文件 / 压缩包</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className={`flex w-full items-center gap-2 border-t border-[var(--rule-hair)] px-3.5 py-2.5 text-left text-sm ${
+                            folderPickSupported
+                              ? 'text-[var(--ink-strong)] hover:bg-[var(--accent-soft)]'
+                              : 'cursor-help text-[var(--ink-faint)]'
+                          }`}
+                          title={folderPickSupported ? undefined : FOLDER_UNSUPPORTED_HINT}
+                          aria-disabled={!folderPickSupported || undefined}
+                          onClick={() => {
+                            setMenuOpen(false);
+                            onPickFolder();
+                          }}
+                        >
+                          <FolderPlus className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
+                          <span>{folderPickSupported ? '文件夹' : '文件夹（不可用）'}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
                   <button
                     type="button"
-                    onClick={() => setLayoutMode((m) => (m === 'folio' ? 'gallery' : 'folio'))}
-                    className="ui-action ui-action--quiet !h-8 !px-2 !text-[13px]"
+                    className="ui-action ui-action--quiet !h-9 !px-2.5 !text-[13px]"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setConfirmingClear(true);
+                    }}
+                    aria-label="清空导入队列"
+                    data-queue-clear
                   >
-                    {layoutMode === 'folio' ? (
-                      <>
-                        <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>桌面</span>
-                      </>
-                    ) : (
-                      <>
-                        <List className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>附页</span>
-                      </>
-                    )}
+                    清空
                   </button>
-                </>
-              )}
 
-              <button
-                type="button"
-                className="ui-action ui-action--quiet !h-8 !px-2 !text-[13px]"
-                onClick={() => {
-                  setMenuOpen(false);
-                  setConfirmingClear(true);
-                }}
-                aria-label="清空导入队列"
-                data-queue-clear
-              >
-                清空
-              </button>
+                  <span className="hidden items-center gap-1.5 pl-1.5 text-xs text-[var(--ink-faint)] md:inline-flex">
+                    <HardDrive className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>仅在本地处理</span>
+                  </span>
+                </div>
 
-              <span className="h-5 w-px bg-[var(--rule-hair)]" aria-hidden="true" />
-
-              {/* Primary progression CTA always stays visible & wired to useIngestPipeline */}
-              <WorkflowContinueInFlow className="!h-9 min-w-[7.5rem] justify-center" />
-            </div>
-          )}
-        </div>
+                <div className="desk-footer-cta">
+                  <WorkflowContinueInFlow className="!h-9 min-w-[7.75rem] justify-center max-sm:w-full" />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </footer>
       )}
     </div>
   );
