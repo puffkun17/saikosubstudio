@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { Check, Upload } from 'lucide-react';
 import { OriginalConfirmDialog } from '@/components/Ingest/OriginalConfirmDialog';
 import { useShallow } from 'zustand/react/shallow';
 import { useStudioStore } from '@/store/useStudioStore';
@@ -323,86 +324,116 @@ export const DragZone: React.FC = () => {
               transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
               className="ingest-queue desk-stage-shell desk-stage-shell--mounted flex flex-col text-left"
               data-stage-zone="current"
+              data-desk-dragging={!tapFirst && isDragging ? 'true' : undefined}
             >
-              {!tapFirst && isDragging && (
-                <p className="mb-3 px-1 text-sm font-medium text-[var(--v4-accent-strong)] md:text-base">
-                  松开以继续挂载到桌面
-                </p>
-              )}
+              <AnimatePresence initial={false}>
+                {!tapFirst && isDragging && (
+                  <motion.div
+                    key="desk-drop-banner"
+                    initial={shouldReduceMotion ? false : { opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                    transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: [0.2, 0, 0, 1] }}
+                    className="overflow-hidden"
+                  >
+                    <div className="desk-drop-banner">
+                      <Upload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>松开即可添加到当前字幕清单</span>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
               {isParsing ? (
-                <div className="mb-5 px-1 md:mb-6" data-ingest-ceremony-head>
+                <div className="desk-sheet-header desk-sheet-header--ceremony" data-ingest-ceremony-head>
                   {ceremonyStatus}
                 </div>
               ) : (
-              <header className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-[var(--rule-hair)] px-1 pb-3 md:mb-5 md:gap-4">
-                <div className="min-w-0">
-                  <h3 className="text-base font-semibold tracking-tight text-[var(--v4-text)] md:text-lg lg:text-[1.2rem]">
-                    已挂载至桌面
-                  </h3>
-                  <p className="mt-0.5 text-sm font-medium tabular-nums text-[var(--v4-text-muted)] md:text-[15px]">
-                    {queueStatsLine}
-                  </p>
-                  {(importSummary.autoHandled.length > 0 || importSummary.needsAttention.length > 0) && (
-                    <p
-                      className="mt-2 inline-flex max-w-full items-center rounded-[var(--pt-radius-sm)] bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--accent-text)]"
-                      title={[
-                        ...importSummary.autoHandled.map((i) => `自动：${i.name}`),
-                        ...importSummary.needsAttention.map((i) => `待确认：${i.name}`),
-                      ].slice(0, 8).join('\n')}
+                <header className="desk-sheet-header">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                      <h3 className="text-base font-semibold tracking-tight text-[var(--ink-strong)] md:text-[17px]">
+                        待整理字幕
+                      </h3>
+                      {(importSummary.autoHandled.length > 0 || importSummary.needsAttention.length > 0) && (
+                        <span
+                          className="inline-flex max-w-full items-center rounded-[var(--pt-radius-sm)] bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--accent-text)]"
+                          title={[
+                            ...importSummary.autoHandled.map((i) => `自动：${i.name}`),
+                            ...importSummary.needsAttention.map((i) => `待确认：${i.name}`),
+                          ].slice(0, 8).join('\n')}
+                        >
+                          {summarizeImportForChip(importSummary)}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs font-medium tabular-nums text-[var(--ink-muted)] md:text-[13px]">
+                      {queueStatsLine}
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <label className={`desk-source-chip ${isOfficialSubtitle ? 'is-checked' : ''}`}>
+                      <input
+                        type="checkbox"
+                        checked={isOfficialSubtitle}
+                        onChange={(event) => setIsOfficialSubtitle(event.target.checked)}
+                        className="peer sr-only"
+                      />
+                      <span className="desk-source-box" aria-hidden="true">
+                        {isOfficialSubtitle && <Check className="h-2.5 w-2.5" strokeWidth={2.75} />}
+                      </span>
+                      <span>官方字幕</span>
+                    </label>
+                    <label
+                      className={`desk-source-chip ${isOriginalWork ? 'is-checked' : ''}`}
+                      title="开启后可在工作台编辑署名"
                     >
-                      {summarizeImportForChip(importSummary)}
+                      <input
+                        type="checkbox"
+                        checked={isOriginalWork}
+                        onChange={(event) => {
+                          if (event.target.checked) setConfirmOriginal(true);
+                          else setIsOriginalWork(false);
+                        }}
+                        className="peer sr-only"
+                        data-testid="source-original"
+                      />
+                      <span className="desk-source-box" aria-hidden="true">
+                        {isOriginalWork && <Check className="h-2.5 w-2.5" strokeWidth={2.75} />}
+                      </span>
+                      <span>原创</span>
+                    </label>
+                    {confirmOriginal && (
+                      <OriginalConfirmDialog
+                        onCancel={() => setConfirmOriginal(false)}
+                        onConfirm={() => { setIsOriginalWork(true); setConfirmOriginal(false); }}
+                      />
+                    )}
+                  </div>
+                </header>
+              )}
+
+              {(showMultiWork || (!isParsing && stagedItems.length > 0) || ((queueIssue || rejectedItems.length > 0) && !isParsing)) && (
+                <div className="px-4 pt-3.5 md:px-5 md:pt-4">
+                  {showMultiWork && (
+                    <MultiWorkNotice
+                      key={multiWorkSignature}
+                      grouping={workGrouping}
+                      nudgeSeq={multiWorkNudgedSignature === multiWorkSignature ? multiWorkNudgeSeq : 0}
+                      onConfirm={stageAllButWork}
+                      onKeepAll={() => dismissMultiWork(multiWorkSignature)}
+                    />
+                  )}
+
+                  {!isParsing && stagingTray}
+
+                  {(queueIssue || rejectedItems.length > 0) && !isParsing && (
+                    <p className="mb-3 rounded-[var(--pt-radius-sm)] border border-[var(--rule-hair)] bg-[var(--paper-sunken)] px-3 py-2 text-xs leading-5 text-[var(--state-warning)] md:text-[13px]">
+                      {queueIssue || `${rejectedItems.length} 项无法处理，可移除后继续。`}
                     </p>
                   )}
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 md:gap-2.5">
-                  <label className="inline-flex h-10 cursor-pointer items-center gap-2 px-1 text-sm font-medium text-[var(--v4-text-muted)] md:h-11 md:text-[15px]">
-                    <input
-                      type="checkbox"
-                      checked={isOfficialSubtitle}
-                      onChange={(event) => setIsOfficialSubtitle(event.target.checked)}
-                      className="h-3.5 w-3.5 accent-[var(--v4-accent)]"
-                    />
-                    官方字幕
-                  </label>
-                  <label className="inline-flex h-10 cursor-pointer items-center gap-2 px-1 text-sm font-medium text-[var(--v4-text-muted)] md:h-11 md:text-[15px]" title="开启后可在工作台编辑署名">
-                    <input
-                      type="checkbox"
-                      checked={isOriginalWork}
-                      onChange={(event) => {
-                        if (event.target.checked) setConfirmOriginal(true);
-                        else setIsOriginalWork(false);
-                      }}
-                      className="h-3.5 w-3.5 accent-[var(--v4-accent)]"
-                      data-testid="source-original"
-                    />
-                    原创
-                  </label>
-                  {confirmOriginal && (
-                    <OriginalConfirmDialog
-                      onCancel={() => setConfirmOriginal(false)}
-                      onConfirm={() => { setIsOriginalWork(true); setConfirmOriginal(false); }}
-                    />
-                  )}
-                </div>
-              </header>
-              )}
-
-              {showMultiWork && (
-                <MultiWorkNotice
-                  key={multiWorkSignature}
-                  grouping={workGrouping}
-                  nudgeSeq={multiWorkNudgedSignature === multiWorkSignature ? multiWorkNudgeSeq : 0}
-                  onConfirm={stageAllButWork}
-                  onKeepAll={() => dismissMultiWork(multiWorkSignature)}
-                />
-              )}
-
-              {!isParsing && stagingTray}
-
-              {(queueIssue || rejectedItems.length > 0) && !isParsing && (
-                <p className="mb-3 px-1 text-sm leading-5 text-[var(--v4-warning)] md:text-[15px]">
-                  {queueIssue || `${rejectedItems.length} 项无法处理，可移除后继续。`}
-                </p>
               )}
 
               <IngestDesk
