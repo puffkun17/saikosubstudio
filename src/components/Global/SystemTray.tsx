@@ -4,8 +4,8 @@ import { enterWorkbenchTransition } from '@/core/stageFlags';
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 
 import { useLocationPathname } from '@/hooks/useLocationPathname';
-import { Archive, ArrowLeft, Menu, Minus, PenLine, Plus, RotateCcw, Scale, X } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { Archive, ArrowLeft, Menu, Minus, Moon, PenLine, Plus, RotateCcw, Scale, Sun, X } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { MOTION_S, springNoBounce } from '@/core/motion';
 import { useShallow } from 'zustand/react/shallow';
 import { useStudioStore } from '@/store/useStudioStore';
@@ -562,6 +562,23 @@ export const SystemTray = () => {
             aria-label={theme === 'dark' ? '当前深色，点击切换为浅色' : '当前浅色，点击切换为深色'}
             aria-pressed={theme === 'dark'}
           >
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={theme}
+                initial={{ opacity: 0, rotate: -25, scale: 0.85 }}
+                animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                exit={{ opacity: 0, rotate: 25, scale: 0.85 }}
+                transition={{ duration: 0.15 }}
+                className="inline-flex items-center"
+                aria-hidden="true"
+              >
+                {theme === 'dark' ? (
+                  <Moon className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+                ) : (
+                  <Sun className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+                )}
+              </motion.span>
+            </AnimatePresence>
             <span className="system-tray__accent text-[length:var(--type-control)] font-semibold tracking-wide">
               {theme === 'dark' ? '深色' : '浅色'}
             </span>

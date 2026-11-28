@@ -3,6 +3,7 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { BackdropSlot, SubtitleDataSlot, StyleSettings } from '@/types/subtitleTypes';
+import { resolveCinemaBackdropCss } from '@/core/cinemaPresets';
 import { parseSubtitleRange } from '@/utils/timeline/timecode';
 
 const getOutlineShadow = (outlineColor: string) => {
@@ -218,20 +219,13 @@ export const ScreenSimulator: React.FC<ScreenSimulatorProps> = ({
       case 'solid':
         return { backgroundColor: backdrop.color };
       case 'preset':
-        if (backdrop.name === 'nature') {
-          return { backgroundImage: 'url("/scene_nature.png")', backgroundSize: bgSize, backgroundPosition: 'center' };
-        }
-        if (backdrop.name === 'night') {
-          return { backgroundImage: 'url("/scene_night.png")', backgroundSize: bgSize, backgroundPosition: 'center' };
-        }
-        // default cinema preset
-        return { backgroundImage: 'url("/scene_portrait.png")', backgroundSize: bgSize, backgroundPosition: 'center' };
+        return { backgroundImage: resolveCinemaBackdropCss(backdrop.name) };
       case 'image':
         return { backgroundImage: `url(${backdrop.url})`, backgroundSize: bgSize, backgroundPosition: 'center' };
       case 'tmdb':
         return { backgroundImage: `url(${backdrop.backdropUrl})`, backgroundSize: bgSize, backgroundPosition: 'center' };
       default:
-        return { backgroundColor: '#09090d' };
+        return { backgroundImage: resolveCinemaBackdropCss('amber-2046') };
     }
   };
 

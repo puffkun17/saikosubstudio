@@ -45,8 +45,8 @@ import {
   readAndDecodeFile,
 } from '@/components/Ingest/dragzone/archive';
 
-/** Per-phase perceptual floor; the ceremony release gate lives in core/ingestCeremony. */
-const PHASE_FLOOR_MS = 160;
+/** Remove artificial sleep floors; ceremony release gate still waits for TMDB arrival cleanly. */
+const CEREMONY_FAST_MIN_MS = 320;
 
 const toMatchOutcome = (outcome: TmdbSearchOutcome): MatchOutcome => {
   switch (outcome.kind) {
@@ -160,12 +160,9 @@ export const useIngestPipeline = () => {
     return () => setBottomStatus(null);
   }, [isParsing, ingestPhase, ingestMessage, resultChips, ceremony, setBottomStatus]);
 
-  const holdPhaseFloor = async (startedAt: number, phaseStartedAt: number) => {
-    const phaseElapsed = Date.now() - phaseStartedAt;
-    if (phaseElapsed < PHASE_FLOOR_MS) {
-      await sleep(PHASE_FLOOR_MS - phaseElapsed);
-    }
-    void startedAt;
+  const holdPhaseFloor = async (_startedAt: number, _phaseStartedAt: number) => {
+    void _startedAt;
+    void _phaseStartedAt;
   };
 
   /** 预览结果回写：条目可能已被移到暂存区，两边都更新。 */
@@ -361,10 +358,10 @@ export const useIngestPipeline = () => {
       return;
     }
 
-    // Cold-start clearing ceremony (not replayed when appending from TaskList).
+    // Fast perceptual gate (~320ms min) without blocking seconds on artificial timers.
     const ceremonyStartedAt = Date.now();
     ceremonyRef.current?.dispose();
-    const ceremonyGate = createIngestCeremony();
+    const ceremonyGate = createIngestCeremony({ minMs: CEREMONY_FAST_MIN_MS });
     ceremonyRef.current = ceremonyGate;
     setCeremony(ceremonyGate.getSnapshot());
     ceremonyGate.subscribe(setCeremony);
@@ -534,7 +531,6 @@ export const useIngestPipeline = () => {
         note: item.note,
       })));
       setIngestMessage('整理完成，可开始核对');
-      await sleep(PHASE_FLOOR_MS);
 
       // 本次清单已整理完；暂存区保持不动，回到第 1 页时提示继续。
       // 交接：同一次提交里任务页挂载，文件行按 objectId 从清单位置接续过去（stageFlags）。
@@ -591,6 +587,9 @@ export const useIngestPipeline = () => {
     isParsing,
     /** 匹配影片等待态：needsChoice 时显示「重试 / 手动搜索」。 */
     ceremony,
+    ingestPhase,
+    ingestMessage,
+    resultChips,
     retryMatch,
     chooseManualSearch,
     importSummary,

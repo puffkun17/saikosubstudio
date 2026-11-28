@@ -177,9 +177,9 @@
   --v5-warning: var(--state-warning);
   --v5-desk-glow: transparent;
 
-  /* 层级：页面内零阴影；只有浮层（菜单/popover/toast）和对话框有投影。光晕全部去掉。 */
-  --elevation-0: none;
-  --elevation-1: none;
+  /* Elevation & card system: Cinema Studio subtle physical lift on desktop surfaces. */
+  --elevation-0: var(--studio-elev-card);
+  --elevation-1: var(--studio-elev-hover);
   --elevation-2: var(--pt-elev-float);
   --elevation-3: var(--pt-elev-modal);
   --elevation-1-dim: none;
@@ -282,14 +282,15 @@ body {
 
 .v4-panel {
   border: 1px solid var(--v4-line);
-  border-radius: var(--pt-radius-lg);
+  border-radius: var(--studio-radius-card);
   background: var(--v4-panel);
   box-shadow: var(--elevation-0);
 }
 
-/* Twin trays: paper trays. Sunken paper + one hair rule against the page; ink text, default light tokens. */
+/* Twin trays: crisp studio bands without seams against the workflow info bar. */
 .system-tray--top,
 .system-tray--bottom {
+  box-sizing: border-box;
   background: var(--paper-sunken);
   border-color: var(--rule-hair);
   color: var(--ink-strong);
@@ -586,8 +587,10 @@ body {
   right: 0;
   z-index: calc(var(--z-nav) - 1);
   height: var(--info-bar-h);
+  border-top: 0;
   border-bottom: 1px solid var(--v4-line);
   background: var(--v4-canvas-raised);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink-strong) 3%, transparent);
 }
 
 .workflow-info-bar__inner {
@@ -1301,6 +1304,30 @@ body {
   border-radius: var(--pt-radius-md);
 }
 
+@media (max-width: 639px) {
+  .workflow-info-bar__inner {
+    gap: 0.35rem;
+    padding: 0.5rem 0.65rem;
+  }
+
+  .ingest-action-bar {
+    gap: 4px;
+  }
+
+  .ingest-action-bar__side,
+  .ingest-action-bar__main {
+    gap: 4px;
+  }
+
+  .ingest-action-bar .ui-action {
+    padding: 0.4rem 0.6rem;
+  }
+
+  .ingest-action-bar .ui-action--quiet {
+    padding: 0.4rem 0.45rem;
+  }
+}
+
 .ingest-action-bar--confirm {
   justify-content: space-between;
   gap: 12px;
@@ -1597,8 +1624,17 @@ body {
 @media (min-width: 1024px) {
   .source-identity-rail {
     contain: size;
+    overflow: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .source-identity-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .source-identity-rail[data-synopsis-expanded] {
     overflow: hidden auto;
-    scrollbar-width: thin;
   }
 
   /* 封面优先：完整 2:3、不收缩；极矮窗口由 JS 给出等比缩小后的高度，图片 contain 居中，两侧露纸色，不裁切。 */
@@ -2335,14 +2371,52 @@ html[data-theme="dark"] {
 .desk-stage-shell--mounted {
   width: 100%;
   border: 1px solid var(--rule-strong);
-  border-radius: var(--pt-radius-lg);
+  border-radius: var(--studio-radius-card);
   background: var(--paper-sheet);
+  box-shadow: var(--studio-elev-card);
   overflow: visible;
-  transition: border-color 160ms ease-out;
+  transition: border-color 160ms ease-out, box-shadow 180ms ease-out;
 }
 
 .desk-stage-shell--mounted[data-desk-dragging="true"] {
   border-color: var(--accent);
+}
+
+/* Live kinetic pulse indicator for Ingest Ceremony header */
+.studio-pulse-dot {
+  position: relative;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.studio-pulse-dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent-line);
+  animation: studioPulseRing 1.4s cubic-bezier(0.2, 0, 0, 1) infinite;
+}
+
+@keyframes studioPulseRing {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-pulse-dot::after {
+    animation: none;
+    opacity: 0.55;
+  }
 }
 
 /* Drop banner inside mounted ledger */
@@ -2351,7 +2425,7 @@ html[data-theme="dark"] {
   align-items: center;
   gap: 8px;
   padding: 9px 18px;
-  border-radius: calc(var(--pt-radius-lg) - 1px) calc(var(--pt-radius-lg) - 1px) 0 0;
+  border-radius: calc(var(--studio-radius-card) - 1px) calc(var(--studio-radius-card) - 1px) 0 0;
   border-bottom: 1px solid var(--accent-line);
   background: var(--accent-soft);
   color: var(--accent-text);
@@ -2367,7 +2441,7 @@ html[data-theme="dark"] {
   justify-content: space-between;
   gap: 12px 16px;
   padding: 14px 18px;
-  border-radius: calc(var(--pt-radius-lg) - 1px) calc(var(--pt-radius-lg) - 1px) 0 0;
+  border-radius: calc(var(--studio-radius-card) - 1px) calc(var(--studio-radius-card) - 1px) 0 0;
   border-bottom: 1px solid var(--rule-hair);
   background: var(--paper-raised);
 }
@@ -2718,7 +2792,7 @@ html[data-theme="dark"] {
 /* Integrated Footer Bar (Flush Inside Sheet) */
 .desk-footer-bar {
   border-top: 1px solid var(--rule-hair);
-  border-radius: 0 0 calc(var(--pt-radius-lg) - 1px) calc(var(--pt-radius-lg) - 1px);
+  border-radius: 0 0 calc(var(--studio-radius-card) - 1px) calc(var(--studio-radius-card) - 1px);
   background: var(--paper-raised);
   padding: 11px 18px;
 }

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FileFormatGlyph, type FileFormat } from '@/components/ui/FileFormatIcon';
+import { CINEMA_DEMO_SCENES } from '@/core/cinemaPresets';
 
 export interface HomepageHeroStageProps {
   isDragging: boolean;
@@ -52,80 +53,7 @@ const HOVER_POUR_TOKENS: Array<{ fmt: FileFormat; left: number; tilt: string; de
   { fmt: 'rar', left: 138, tilt: '-6deg', delay: '880ms' },
 ];
 
-const HERO_SCENES: HeroScene[] = [
-  {
-    id: 0,
-    background: 'radial-gradient(ellipse at 26% 36%, rgba(188, 62, 42, 0.56) 0%, rgba(36, 46, 38, 0.72) 48%, #0E1210 100%)',
-    leftName: '2046.Cht.srt',
-    leftFmt: 'srt',
-    leftLang: '繁',
-    leftMono: false,
-    leftLabel: '繁 .srt',
-    rightName: '2046.Eng.srt',
-    rightFmt: 'srt',
-    rightLang: 'EN',
-    rightMono: true,
-    rightLabel: 'EN .srt',
-    zhBadge: '繁',
-    syncShort: '00:14:22',
-    zh: '如果我多一張船票，你會不會跟我一起走？',
-    subEn: 'If I had an extra ticket, would you come away with me?',
-    subJa: 'もしもう一枚切符があったら、一緒に行ってくれる？',
-    demoFont: 'serif',
-    dualPrimary: '#f7d98c',
-    dualSecondary: '#f4f1ea',
-    lyricZh: '♪ 所有的記憶都是潮濕的 ♪',
-    lyricSub: '♪ Every memory is drenched in rain ♪',
-  },
-  {
-    id: 1,
-    background: 'radial-gradient(ellipse at 72% 74%, rgba(212, 146, 62, 0.44) 0%, rgba(28, 44, 78, 0.78) 46%, #090D16 100%)',
-    leftName: 'Interstellar.Chs.ass',
-    leftFmt: 'ass',
-    leftLang: '简',
-    leftMono: false,
-    leftLabel: '简 .ass',
-    rightName: 'Interstellar.Eng.srt',
-    rightFmt: 'srt',
-    rightLang: 'EN',
-    rightMono: true,
-    rightLabel: 'EN .srt',
-    zhBadge: '简',
-    syncShort: '00:52:14',
-    zh: '不要温和地走进那个良夜。',
-    subEn: 'Do not go gentle into that good night.',
-    subJa: 'あの良き夜に穏やかに入るな。',
-    demoFont: 'kai',
-    dualPrimary: '#ffffff',
-    dualSecondary: '#9cc8f5',
-    lyricZh: '♪ 群星在无声处回响，指引归途 ♪',
-    lyricSub: '♪ Stay — across the silence of the stars ♪',
-  },
-  {
-    id: 2,
-    background: 'radial-gradient(ellipse at 44% 28%, rgba(86, 126, 188, 0.42) 0%, rgba(24, 34, 56, 0.82) 52%, #0B0F1A 100%)',
-    leftName: 'Signal.Chs.srt',
-    leftFmt: 'srt',
-    leftLang: '简',
-    leftMono: false,
-    leftLabel: '简 .srt',
-    rightName: 'Signal.Eng.ass',
-    rightFmt: 'ass',
-    rightLang: 'EN',
-    rightMono: true,
-    rightLabel: 'EN .ass',
-    zhBadge: '简',
-    syncShort: '00:31:06',
-    zh: '即使在看不见彼此的远方，信号也会抵达。',
-    subEn: 'Even across unseen distances, this signal will reach you.',
-    subJa: 'どれほど離れていても、この思いは必ず届く。',
-    demoFont: 'serif',
-    dualPrimary: '#fff8f1',
-    dualSecondary: '#f2b8b5',
-    lyricZh: '♪ 光穿过黑夜，终会抵达彼岸 ♪',
-    lyricSub: '♪ 光は夜を越えて、きっと届く ♪',
-  },
-];
+const HERO_SCENES = CINEMA_DEMO_SCENES;
 
 const TEXT_SHADOW_PRIMARY =
   '0 2px 8px rgba(0,0,0,0.92), -1px -1px 0 rgba(0,0,0,0.85), 1px 1px 0 rgba(0,0,0,0.85)';

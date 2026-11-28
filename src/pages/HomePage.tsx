@@ -39,10 +39,10 @@ export default function HomePage() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={workflowStep}
-            initial={reduce || isEmptyIngestReturn ? false : { opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduce ? undefined : { opacity: 0 }}
-            transition={{ duration: reduce ? 0 : MOTION_S.fast, ease: EASE_OUT }}
+            initial={reduce || isEmptyIngestReturn ? false : { opacity: 0, y: 10, scale: 0.995 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduce ? undefined : { opacity: 0, y: -6, transition: { duration: 0.14, ease: EASE_OUT } }}
+            transition={{ duration: reduce ? 0 : 0.22, ease: EASE_OUT }}
             className="flex flex-1 h-full w-full flex-col overflow-hidden"
           >
             {workflowStep === 1 && <IngestStep />}

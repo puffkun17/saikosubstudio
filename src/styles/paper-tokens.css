@@ -19,51 +19,51 @@
 
 :root,
 [data-paper="sheet"] {
-  /* ── 纸面：靠色差分层，不靠阴影 ─────────────────────────── */
-  --paper-desk: #f5f1e9;    /* 桌面/工作区底 */
-  --paper-sheet: #fcfaf5;   /* 面板、账本页 */
-  --paper-raised: #fffefa;  /* 输入框、弹层、次按钮 */
-  --paper-sunken: #ede7db;  /* 表头、hover 行、禁用底、skeleton */
+  /* ── 工作室亮面：Alabaster Studio ──────────────────────── */
+  --paper-desk: #f7f5f2;    /* 工作区底 */
+  --paper-sheet: #ffffff;   /* 主面板、账本卡 */
+  --paper-raised: #ffffff;  /* 输入框、弹层、次按钮 */
+  --paper-sunken: #efece7;  /* 托盘、表头、hover 行、skeleton */
 
-  /* ── 墨：深+重 / 浅+轻 两档为主 ─────────────────────────── */
-  --ink-strong: #1c1a17;      /* 标题、字幕正文、关键数值（配 600/500） */
-  --ink-body: #3a352e;        /* 长段说明 */
-  --ink-muted: #5f584e;       /* 副文案、元数据、时间码（配 400） */
-  --ink-placeholder: #736b60; /* 输入占位，仍 ≥4.5:1 */
-  --ink-faint: #8a8276;       /* 仅非文字：图标、禁用文字、刻度；不承载必读信息 */
+  /* ── 墨：高对比中性深墨 + 元数据中墨 ────────────────────── */
+  --ink-strong: #141210;      /* 标题、字幕正文、关键数值 */
+  --ink-body: #2e2a26;        /* 说明文案 */
+  --ink-muted: #5c564f;       /* 副文案、元数据、时间码 */
+  --ink-placeholder: #706960; /* 输入占位，≥4.5:1 */
+  --ink-faint: #8a837a;       /* 仅图标、禁用文字、刻度；不承载必读信息 */
 
-  /* ── 线：账本的骨架 ────────────────────────────────────── */
-  --rule-hair: #e2dacd;    /* 行间发丝线、面板内分隔（装饰性） */
-  --rule-strong: #c6bca9;  /* 分组线、面板外框 */
-  --rule-control: #8c8375; /* 控件边界（输入、次按钮），≥3:1 */
-  --rule-ledger: var(--ink-strong); /* 账本表头上下的粗线（1.5–2px） */
+  /* ── 线 ───────────────────────────────────────────────── */
+  --rule-hair: #e6e2dc;    /* 行间发丝线、面板内分隔 */
+  --rule-strong: #d0c9bf;  /* 面板外框、分组线 */
+  --rule-control: #8c857b; /* 控件边界（输入、次按钮），≥3:1 */
+  --rule-ledger: var(--ink-strong);
 
-  /* ── 唯一强调：酒红 ───────────────────────────────────── */
-  --accent: #7a2233;
-  --accent-hover: #8c2b3d;
-  --accent-press: #651a29;
-  --accent-ink: #fff8f1;  /* 强调底上的字 */
-  --accent-text: var(--accent); /* 强调色作文字（链接、选中标签），浅底均 ≥7.8:1 */
-  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent); /* 选中行/选中 chip 底 */
-  --accent-line: color-mix(in srgb, var(--accent) 45%, transparent); /* 选中项的 1px 边 */
+  /* ── 唯一强调：影院酒红 Cinema Burgundy ────────────────── */
+  --accent: #8b1e32;
+  --accent-hover: #a1263d;
+  --accent-press: #701627;
+  --accent-ink: #fff9f5;  /* 强调底上的字 */
+  --accent-text: var(--accent);
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 45%, transparent);
 
   /* ── 语义状态：与酒红分家，只表达状态 ─────────────────── */
-  --state-danger: #b0361c;   /* 朱红，偏橙，和酒红拉开 */
+  --state-danger: #b0361c;
   --state-warning: #8a5a0b;
-  --state-success: #2d6640; /* 唯一保留的绿：只做小面积「已完成」指示（勾、细边），不做底色 */
+  --state-success: #2d6640;
   --state-info: #2e5a84;
   --state-danger-soft: color-mix(in srgb, var(--state-danger) 10%, transparent);
   --state-warning-soft: color-mix(in srgb, var(--state-warning) 10%, transparent);
   --state-success-soft: color-mix(in srgb, var(--state-success) 10%, transparent);
   --state-info-soft: color-mix(in srgb, var(--state-info) 10%, transparent);
-  --state-on-solid: #fff8f1; /* 实心危险确认按钮上的字 */
+  --state-on-solid: #fff9f5;
 
   /* ── 焦点：只在 :focus-visible 出现 ───────────────────── */
   --focus-ring: #2e5a84;
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
 
-  /* 选区 / 光标 / 滚动条也走纸面 */
+  /* 选区 / 光标 / 滚动条 */
   --selection-bg: color-mix(in srgb, var(--accent) 18%, transparent);
   --scrollbar-thumb: var(--rule-strong);
   --scrollbar-track: transparent;
@@ -121,7 +121,13 @@
   --pt-radius-xl: 12px;  /* 对话框、大抽屉（上限） */
   --pt-radius-pill: 999px; /* 只用于开关轨道与进度点 */
 
-  /* ── 层级：基础层零阴影；只有浮层有一档柔和投影 ─────── */
+  /* ── 工作室卡片层级与柔和影院投影 ───────────────────────── */
+  --studio-radius-card: 12px;
+  --studio-radius-control: 8px;
+  --studio-elev-card: 0 1px 2px color-mix(in srgb, var(--ink-strong) 4%, transparent),
+    0 10px 26px -12px color-mix(in srgb, var(--ink-strong) 9%, transparent);
+  --studio-elev-hover: 0 4px 12px -2px color-mix(in srgb, var(--ink-strong) 7%, transparent),
+    0 14px 32px -12px color-mix(in srgb, var(--ink-strong) 12%, transparent);
   --pt-elev-none: none;
   --pt-elev-float: 0 6px 20px color-mix(in srgb, var(--ink-strong) 12%, transparent),
     0 1px 2px color-mix(in srgb, var(--ink-strong) 8%, transparent); /* 菜单、popover、toast */
@@ -153,73 +159,77 @@
   --scrollbar-thumb: var(--rule-strong);
 }
 
-/* 全站深色主题：与 theater 同族暖近黑，挂在 html 上；局部 [data-paper="theater"|"sheet"] 仍覆盖子树。 */
+/* 全站深色主题：Cinema Obsidian 深黑剧场色调。 */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --paper-desk: #121110;
-  --paper-sheet: #1a1917;
-  --paper-raised: #23211e;
-  --paper-sunken: #0d0c0b;
-  --ink-strong: #eee8dc;
-  --ink-body: #d6cfc2;
-  --ink-muted: #a39b8e;
-  --ink-placeholder: #968e82;
-  --ink-faint: #7a7368;
-  --rule-hair: #33302b;
-  --rule-strong: #4a4640;
-  --rule-control: #7a7368;
+  --paper-desk: #0e0d0c;
+  --paper-sheet: #161514;
+  --paper-raised: #1f1d1b;
+  --paper-sunken: #0a0908;
+  --ink-strong: #f2ede4;
+  --ink-body: #d8d2c8;
+  --ink-muted: #a69e92;
+  --ink-placeholder: #968f84;
+  --ink-faint: #7a746b;
+  --rule-hair: #2c2926;
+  --rule-strong: #403c37;
+  --rule-control: #7a746b;
   --rule-ledger: var(--ink-muted);
-  --accent: #d06276;
-  --accent-hover: #dc7a8c;
-  --accent-press: #c85b6f;
-  --accent-ink: #170d0f;
-  --accent-text: #e59aaa;
-  --accent-soft: color-mix(in srgb, #d06276 18%, transparent);
-  --accent-line: color-mix(in srgb, #d06276 50%, transparent);
+  --accent: #df6b80;
+  --accent-hover: #ea8295;
+  --accent-press: #cf5c72;
+  --accent-ink: #150a0c;
+  --accent-text: #f0a3b2;
+  --accent-soft: color-mix(in srgb, #df6b80 18%, transparent);
+  --accent-line: color-mix(in srgb, #df6b80 50%, transparent);
   --state-danger: #ee7b5e;
   --state-warning: #e0b05c;
   --state-success: #7dbe8f;
   --state-info: #86aedb;
-  --state-on-solid: #170d0f;
+  --state-on-solid: #150a0c;
   --focus-ring: #86aedb;
-  --selection-bg: color-mix(in srgb, #d06276 30%, transparent);
+  --selection-bg: color-mix(in srgb, #df6b80 30%, transparent);
   --skeleton: var(--paper-raised);
+  --studio-elev-card: 0 1px 3px rgb(0 0 0 / 0.28), 0 12px 28px -10px rgb(0 0 0 / 0.45);
+  --studio-elev-hover: 0 6px 18px rgb(0 0 0 / 0.4), 0 16px 36px -12px rgb(0 0 0 / 0.55);
   --pt-elev-float: 0 8px 24px rgb(0 0 0 / 0.5);
   --pt-elev-modal: 0 16px 48px rgb(0 0 0 / 0.6);
   --pt-scrim: rgb(0 0 0 / 0.72);
 }
 
-/* 关灯放映：近黑暖灰，不是反相的浅色主题。 */
+/* 关灯放映：Cinema Obsidian 局部深色。 */
 [data-paper="theater"] {
   color-scheme: dark;
-  --paper-desk: #121110;
-  --paper-sheet: #1a1917;
-  --paper-raised: #23211e;
-  --paper-sunken: #0d0c0b;
-  --ink-strong: #eee8dc;
-  --ink-body: #d6cfc2;
-  --ink-muted: #a39b8e;
-  --ink-placeholder: #968e82;
-  --ink-faint: #7a7368;
-  --rule-hair: #33302b;
-  --rule-strong: #4a4640;
-  --rule-control: #7a7368;
+  --paper-desk: #0e0d0c;
+  --paper-sheet: #161514;
+  --paper-raised: #1f1d1b;
+  --paper-sunken: #0a0908;
+  --ink-strong: #f2ede4;
+  --ink-body: #d8d2c8;
+  --ink-muted: #a69e92;
+  --ink-placeholder: #968f84;
+  --ink-faint: #7a746b;
+  --rule-hair: #2c2926;
+  --rule-strong: #403c37;
+  --rule-control: #7a746b;
   --rule-ledger: var(--ink-muted);
-  --accent: #d06276;
-  --accent-hover: #dc7a8c;
-  --accent-press: #c85b6f;
-  --accent-ink: #170d0f;
-  --accent-text: #e59aaa;
-  --accent-soft: color-mix(in srgb, #d06276 18%, transparent);
-  --accent-line: color-mix(in srgb, #d06276 50%, transparent);
+  --accent: #df6b80;
+  --accent-hover: #ea8295;
+  --accent-press: #cf5c72;
+  --accent-ink: #150a0c;
+  --accent-text: #f0a3b2;
+  --accent-soft: color-mix(in srgb, #df6b80 18%, transparent);
+  --accent-line: color-mix(in srgb, #df6b80 50%, transparent);
   --state-danger: #ee7b5e;
   --state-warning: #e0b05c;
   --state-success: #7dbe8f;
   --state-info: #86aedb;
-  --state-on-solid: #170d0f;
+  --state-on-solid: #150a0c;
   --focus-ring: #86aedb;
-  --selection-bg: color-mix(in srgb, #d06276 30%, transparent);
+  --selection-bg: color-mix(in srgb, #df6b80 30%, transparent);
   --skeleton: var(--paper-raised);
+  --studio-elev-card: 0 1px 3px rgb(0 0 0 / 0.28), 0 12px 28px -10px rgb(0 0 0 / 0.45);
+  --studio-elev-hover: 0 6px 18px rgb(0 0 0 / 0.4), 0 16px 36px -12px rgb(0 0 0 / 0.55);
   --pt-elev-float: 0 8px 24px rgb(0 0 0 / 0.5);
   --pt-elev-modal: 0 16px 48px rgb(0 0 0 / 0.6);
   --pt-scrim: rgb(0 0 0 / 0.72);

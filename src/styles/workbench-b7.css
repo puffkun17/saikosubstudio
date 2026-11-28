@@ -169,8 +169,9 @@
   min-width: 0;
   flex-wrap: wrap;
   border: 1px solid color-mix(in srgb, var(--wb-cat-review) 22%, var(--v5-line));
-  border-radius: var(--pt-radius-lg);
+  border-radius: var(--studio-radius-card);
   background: var(--v5-panel);
+  box-shadow: var(--studio-elev-card);
 }
 
 .wb-score {

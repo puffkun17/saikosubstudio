@@ -20,6 +20,7 @@ import { useWorkflowChrome, WorkflowContinueInFlow } from '@/components/Global/W
 import { getSubtitleTermHint } from '@/utils/subtitleTerminology';
 import { getClientBatchIssue, getClientFileIssue } from '@/utils/importSafety';
 import { AssStylePreview } from '@/components/Ingest/AssStylePreview';
+import { AlignmentModeShowcase } from '@/components/Ingest/AlignmentModeShowcase';
 
 
 const isChineseFamilyLang = (lang?: string | null, name?: string | null): boolean => {
@@ -104,6 +105,8 @@ export const TaskList: React.FC = () => {
     setTmdbManualOpen,
     isOfficialSubtitle,
     setStatusNotice,
+    tmdbData,
+    tmdbBackdrop,
   } = useStudioStore(useShallow((state) => ({
     tasks: state.tasks,
     selectedTaskId: state.selectedTaskId,
@@ -128,6 +131,8 @@ export const TaskList: React.FC = () => {
     setTmdbManualOpen: state.setTmdbManualOpen,
     isOfficialSubtitle: state.isOfficialSubtitle,
     setStatusNotice: state.setStatusNotice,
+    tmdbData: state.tmdbData,
+    tmdbBackdrop: state.tmdbBackdrop,
   })));
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -513,10 +518,10 @@ export const TaskList: React.FC = () => {
               className="ui-action ui-action--quiet"
               onClick={() => { setPendingDeleteId(null); setPendingCancelUpload(true); }}
               title="取消导入并返回上传入口"
+              aria-label="取消导入并返回上传入口"
             >
               <RotateCcw className="h-4 w-4" />
               <span className="hidden sm:inline">取消导入</span>
-              <span className="sm:hidden">取消</span>
             </button>
             <button
               type="button"
@@ -535,10 +540,11 @@ export const TaskList: React.FC = () => {
               onClick={() => fileInputRef.current?.click()}
             >
               <Plus className="h-4 w-4" />
-              继续添加
+              <span className="hidden sm:inline">继续添加</span>
+              <span className="sm:hidden">添加</span>
             </button>
             <span data-testid="ingest-primary-cta" className="inline-flex">
-              <WorkflowContinueInFlow className="min-w-[8.5rem] justify-center" />
+              <WorkflowContinueInFlow className="sm:min-w-[8.5rem] justify-center" />
             </span>
           </div>
         </div>
@@ -839,7 +845,7 @@ export const TaskList: React.FC = () => {
             </p>
           )}
 
-          {/* 对齐方式：紧挨字幕序列，全宽双栏说明 */}
+          {/* 对齐方式：双栏选项 + TMDB 实时图文双轨说明 */}
           {!activeTask.isBilingualSingle && !isSingleLanguage && (
             <div className="ds-section">
               <div className="flex items-center gap-1.5">
@@ -861,8 +867,16 @@ export const TaskList: React.FC = () => {
                       role="radio"
                       aria-checked={active}
                       onClick={() => setAlignmentMode(option.id)}
-                      className="align-choice__item v4-focus-ring"
+                      className="align-choice__item v4-focus-ring relative overflow-hidden"
                     >
+                      {active && (
+                        <motion.span
+                          layoutId={reduceMotion ? undefined : 'align-mode-active'}
+                          transition={reduceMotion ? { duration: 0 } : springNoBounce(MOTION_S.fast)}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-[var(--accent)]"
+                        />
+                      )}
                       <span className="inline-flex items-center gap-2 ds-body font-semibold">
                         <span
                           className={`h-2 w-2 rounded-full transition-colors ${active ? 'bg-[var(--accent)]' : 'bg-[var(--rule-strong)]'}`}
@@ -875,6 +889,15 @@ export const TaskList: React.FC = () => {
                   );
                 })}
               </div>
+              <AlignmentModeShowcase
+                mode={alignmentMode}
+                zhFile={activeTask.zh ?? null}
+                enFile={activeTask.en ?? null}
+                zhCount={zhCount}
+                enCount={getSubTitleCount(activeTask.en)}
+                tmdbData={tmdbData}
+                tmdbBackdrop={tmdbBackdrop}
+              />
             </div>
           )}
 

@@ -30,43 +30,43 @@ SaikoSubStudio 是一个字幕工作台：导入（Ingest）→ 校对与编辑�
 
 全部数值来自 `paper-tokens.css`，对比度由 `python3 docs/design/contrast.py` 计算（108 组，全部通过；改值必须重跑）。正文要求 ≥4.5:1，控件边界与焦点要求 ≥3:1（WCAG 2.x AA）。
 
-### 3.1 纸（表面）
+### 3.1 纸（表面）— Alabaster Studio
 
 | Token | 值 | 用途 |
 |---|---|---|
-| `--paper-desk` | `#F5F1E9` | 工作区底色 |
-| `--paper-sheet` | `#FCFAF5` | 面板、账本页 |
-| `--paper-raised` | `#FFFEFA` | 输入框、次按钮、弹层 |
-| `--paper-sunken` | `#EDE7DB` | 表头、hover 行、禁用底、skeleton |
+| `--paper-desk` | `#F7F5F2` | 工作区底色 |
+| `--paper-sheet` | `#FFFFFF` | 面板、账本卡 |
+| `--paper-raised` | `#FFFFFF` | 输入框、次按钮、弹层 |
+| `--paper-sunken` | `#EFECE7` | 托盘、表头、hover 行、禁用底、skeleton |
 
 ### 3.2 墨（文字）— 不再用绿色做字
 
 | Token | 值 | desk / sheet / raised / sunken | 用途 |
 |---|---|---|---|
-| `--ink-strong` | `#1C1A17` | 15.41 / 16.64 / 17.20 / 14.10 | 标题、字幕正文、关键数值 |
-| `--ink-body` | `#3A352E` | 10.78 / 11.65 / 12.04 / 9.87 | 说明段落 |
-| `--ink-muted` | `#5F584E` | 6.23 / 6.73 / 6.95 / 5.70 | 元数据、时间码、次要标签 |
-| `--ink-placeholder` | `#736B60` | — / — / 5.20 / — | 输入占位 |
-| `--ink-faint` | `#8A8276` | 3.64（sheet） | 只给图标、禁用、刻度；不承载必读文字 |
+| `--ink-strong` | `#141210` | 17.17 / 18.69 / 18.69 / 15.86 | 标题、字幕正文、关键数值 |
+| `--ink-body` | `#2E2A26` | 13.08 / 14.23 / 14.23 / 12.08 | 说明段落 |
+| `--ink-muted` | `#5C564F` | 6.66 / 7.24 / 7.24 / 6.15 | 元数据、时间码、次要标签 |
+| `--ink-placeholder` | `#706960` | — / — / 5.41 / — | 输入占位 |
+| `--ink-faint` | `#8A837A` | 3.74（sheet） | 只给图标、禁用、刻度；不承载必读文字 |
 
 ### 3.3 线
 
 | Token | 值 | 对比 | 用途 |
 |---|---|---|---|
-| `--rule-hair` | `#E2DACD` | 1.33（装饰） | 行间线、面板内分隔 |
-| `--rule-strong` | `#C6BCA9` | 1.80（装饰） | 面板外框、分组线 |
-| `--rule-control` | `#8C8375` | 3.70 raised / 3.58 sheet | 输入框、次按钮边框（控件边界须 ≥3:1） |
+| `--rule-hair` | `#E6E2DC` | 1.19（装饰） | 行间线、面板内分隔 |
+| `--rule-strong` | `#D0C9BF` | 1.49（装饰） | 面板外框、分组线 |
+| `--rule-control` | `#8C857B` | 3.63 raised/sheet | 输入框、次按钮边框（控件边界须 ≥3:1） |
 | `--rule-ledger` | = ink-strong | — | 账本表头上下 1.5px 粗线 |
 
-### 3.4 强调：酒红（唯一）
+### 3.4 强调：影院酒红 Cinema Burgundy（唯一）
 
 | Token | 值 | 对比 |
 |---|---|---|
-| `--accent` | `#7A2233` | 作文字：desk 8.86 / sheet 9.57 / sunken 8.11 |
-| `--accent-hover` | `#8C2B3D` | 按钮字 7.89 |
-| `--accent-press` | `#651A29` | 按钮字 11.51 |
-| `--accent-ink` | `#FFF8F1` | 主按钮字 9.48 |
-| `--accent-soft` | accent 10% | 选中行底；其上 ink-strong 13.94、accent 8.02 |
+| `--accent` | `#8B1E32` | 作文字：desk 8.28 / sheet 9.01 / sunken 7.65 |
+| `--accent-hover` | `#A1263D` | 按钮字 7.06 |
+| `--accent-press` | `#701627` | 按钮字 10.97 |
+| `--accent-ink` | `#FFF9F5` | 主按钮字 8.61 |
+| `--accent-soft` | accent 10% | 选中行底；其上 ink-strong 15.61、accent 7.53 |
 
 - 主按钮、当前步骤、选中行、链接用酒红；一个视图里只有一个主按钮。
 - 旧方案的橘色（`#EF8D5F` / `#E07845`）在奶油底上做文字只有约 2–3:1，被 `--accent-text` 取代。
@@ -92,9 +92,9 @@ SaikoSubStudio 是一个字幕工作台：导入（Ingest）→ 校对与编辑�
 
 局部仍用属性：`:root` / `[data-paper="sheet"]` 为浅纸（sheet 用来在深色里重新放一块浅纸）；`[data-paper="theater"]` 关灯放映必须继续在 Act 3 局部覆盖主题。组件尽量读语义 token，不必为主题各写一套。
 
-**纸面托盘（顶栏/底栏/步骤条）**：不再是单独的深色作用域（旧 `[data-paper="chrome"]` 墨绿托盘已删除），直接用默认浅色 token。底 `--paper-sunken #EDE7DB`，与页面之间一条 `--rule-hair` 发丝线；字 `--ink-strong`（14.10）/ `--ink-body`（9.87）/ `--ink-muted`（5.70）；托盘按钮 `--paper-raised` 底 + `--tray-line-control`（= `--ink-placeholder`，sunken 上 4.26）边，图标酒红。**当前步骤 = `--paper-raised` 纸片 + 墨字（17.20）+ 酒红下划线**；其余步骤统一中性（sunken 底 + 发丝分隔线），不按“已走过”填充。
+**纸面托盘（顶栏/底栏/步骤条）**：直接用浅色 token。底 `--paper-sunken #EFECE7`，与页面/信息栏（`--paper-sheet`）之间一条 `--rule-hair` 发丝线无缝衔接；字 `--ink-strong`（15.86）/ `--ink-body`（12.08）/ `--ink-muted`（6.15）；托盘按钮 `--paper-raised` 底 + `--tray-line-control`（= `--ink-placeholder`，sunken 上 4.60）边，图标带顺滑明暗旋转切换与酒红标记。**当前步骤 = `--paper-raised` 纸片 + 墨字（18.69）+ `layoutId` 弹性滑行酒红下划线**；其余步骤统一中性（sunken 底 + 发丝分隔线）。
 
-- `[data-paper="theater"]` 关灯放映：底 `#121110`/`#1A1917`/`#23211E`，字 `#EEE8DC`（15.46/14.40/13.16）、muted `#A39B8E`（≥5.84）、强调提亮为 `#D06276`（按钮，深字 5.17）与 `#E59AAA`（文字 ≥7.29）；状态色各自提亮，均 ≥5.8。
+- `[data-paper="theater"]` / `[data-theme="dark"]`（Cinema Obsidian）：底 `#0E0D0C`/`#161514`/`#1F1D1B`，字 `#F2EDE4`（16.65/15.64/14.41）、muted `#A69E92`（≥6.34）、强调提亮为 `#DF6B80`（按钮，深字 6.06）与 `#F0A3B2`（文字 ≥8.47）；状态色均 ≥6.1。
 
 ## 4. 字体
 
@@ -156,7 +156,7 @@ SaikoSubStudio 是一个字幕工作台：导入（Ingest）→ 校对与编辑�
 
 **进度与评分**：进度条、评分环用墨色（高分）/酒红（中段），低分才用 `--state-danger`；不用绿色。
 
-**品牌标与浏览器色**：logo 为墨底 `#1C1A17` + 纸色字幕轨 + 酒红条；`theme-color` / manifest `theme_color` = 托盘色 `#EDE7DB`。
+**品牌标与浏览器色**：logo 为墨底 `#141210` + 纸色字幕轨 + 酒红条；`theme-color` / manifest `theme_color` = 托盘色 `#EFECE7`。
 
 **首页空态舞台（Act 1，`HomepageHeroStage` + `homepage-hero.css`）**：
 - 仅在 `queuedItems.length === 0` 时展示：上方为交互式影院字幕画框（`.hero-cinema-frame`，圆角 12、`1px solid var(--rule-strong)`、暗幕底 `#12100E` 与轻微落地投影），中间留出 `46px` 格式倾倒跑道，下方为居中分体主操作钮 `[ 导入字幕 | 文件夹 ]`（`.hero-split-cta`，高 46、圆角 11、`--accent` 实心底 + 左侧酒红主选文件 + 右侧分隔半透深底选文件夹）。
@@ -173,6 +173,11 @@ SaikoSubStudio 是一个字幕工作台：导入（Ingest）→ 校对与编辑�
   - 压缩包明细抽屉与叠放抽屉采用内嵌 `--paper-sunken` 区域，只做 `opacity` 淡入淡出（不做 `height: 0 → auto` 宽高布局动画）。
 - **内嵌底栏（`--paper-raised`）**：左侧依次为「+ 继续添加」（向上弹出 `.ui-menu`）、「清空」（内联 4s 二次确认整行替换）与「仅在本地处理」（`--ink-muted`），右侧为本页唯一实心酒红主前进按钮「整理文件 >」（无按下缩放）；`<640px` 移动端折成双行并拉通主按钮全宽。
 - **继续拖入反馈**：拖拽悬停时外框边框切为 `--accent`，并在顶部以透明度淡入 `--accent-soft` 提示条（无高度变化动画）。
+- **快速本地整理动效与配对可视化（Act 1 Stage 3，`DragZone` + `useIngestPipeline` + `AlignmentModeShowcase`）**：
+  - 导入拖入与阶段推进不再注入人造 `sleep` 延迟（仪式最短门限收短至 `320ms`，仍完整等待 TMDB 结果），整理期间顶部渲染 5 步动态轨道（`读取 → 识轨 → 归组 → 匹配 → 完成`）与实时标签，不再把下方面板洗灰。
+  - 第 3 阶段片源卡在桌面端隐藏原生纵向滚动条占位缝；「对齐方式」下方内嵌 `AlignmentModeShowcase`，左联 TMDB 剧照/海报（未匹配回落到「暖金胶片」场景）实时渲染双语样本，右随「智能 / 精校」切换展示双轨配对或全局偏移示意图，与实际行数差联动。
+- **第三幕内置影院场景与字幕配色联动（`src/core/cinemaPresets.ts` + `ScreenSimulator` + `ControlDeck` + `StyleSidebar`）**：
+  - 第一幕空态英雄舞台与第三幕放映厅共用 `暖金胶片（amber-2046）`、`星际冷蓝（starlight）`、`暗夜玫瑰（midnight-rose）` 3 套内置影院渐变背景与双语字色案例；匹配到 TMDB 剧照时优先播剧照，未匹配或手动切回时可在「剧照与影院场景」及「样式 · 内置影院配色案例」一键选用并导出。
 
 **格式图标（`FileFormatIcon` / `FileFormatGlyph`）**：只用纸 / 墨 / 酒红三色双色调行业意象（SRT 折角文档、ASS 酒红样式角星芒、ZIP 拉链收纳袋、RAR 三册束带叠书、7z 双切块 `7|z`、文件夹标签夹）；纸片本体保持不透明，叠放时不透出下层内容。
 

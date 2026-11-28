@@ -1,8 +1,10 @@
 'use client';
 
 import React from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useShallow } from 'zustand/react/shallow';
 import { historyIdFor } from '@/core/identity';
+import { MOTION_S, springNoBounce } from '@/core/motion';
 import { useStudioStore } from '@/store/useStudioStore';
 import { resolveFilmTitles } from '@/utils/filmTitles';
 import type { TaskPair } from '@/store/types';
@@ -23,6 +25,7 @@ export function taskIdentityLabel(task: Pick<TaskPair, 'title' | 'epKey'> | unde
  * Names stay intact (no hard max-width). Overflow scrolls the switcher or ellipsizes the single title.
  */
 export const WorkbenchTaskIdentity: React.FC = () => {
+  const reduce = useReducedMotion();
   const { tasks, selectedTaskId, switchEpisode, isProcessing, savedIds } = useStudioStore(useShallow((s) => ({
     tasks: s.tasks,
     selectedTaskId: s.selectedTaskId,
@@ -58,9 +61,17 @@ export const WorkbenchTaskIdentity: React.FC = () => {
             aria-selected={selected}
             disabled={isProcessing}
             title={task.title}
-            className="wb-task-switch__tab wb-focus-ring"
+            className="wb-task-switch__tab wb-focus-ring relative"
             onClick={() => switchEpisode(task.id)}
           >
+            {selected && (
+              <motion.span
+                layoutId={reduce ? undefined : 'wb-task-active-underline'}
+                transition={reduce ? { duration: 0 } : springNoBounce(MOTION_S.fast)}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-1.5 bottom-0 h-[2px] rounded-full bg-[var(--accent)]"
+              />
+            )}
             <span>{label}</span>
             <span className={`wb-task-switch__dot${done ? ' is-done' : ''}`} aria-label={done ? '已合并' : '未合并'} />
           </button>
