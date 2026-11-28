@@ -6,10 +6,9 @@ import { FileFormatIcon, resolveFileFormat } from '@/components/ui/FileFormatIco
 import { MiddleTruncate } from '@/components/ui/MiddleTruncate';
 import { EASE_OUT, MOTION_S, springNoBounce } from '@/core/motion';
 import { workTitleOf } from '@/core/workGrouping';
-import { CLEAR_CONFIRM_TIMEOUT_MS } from '@/components/Ingest/dragzone/QueueActionBar';
 import { useHandoffLayoutAllow } from '@/components/Ingest/dragzone/handoffLayout';
 import { groupDisplayNames, SharedPrefixLine } from '@/components/Ingest/dragzone/QueueTree';
-import type { PreflightItem } from '@/components/Ingest/dragzone/preflight';
+import { CLEAR_CONFIRM_TIMEOUT_MS, type PreflightItem } from '@/components/Ingest/dragzone/preflight';
 
 /** 一条暂存项里的文件数：压缩包按包内轨算，与多作品提示、清单统计同一口径。 */
 const fileCountOf = (item: PreflightItem) => Math.max(1, item.archiveEntries?.length ?? 0);

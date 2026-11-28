@@ -330,11 +330,10 @@ export const DragZone: React.FC = () => {
                 {!tapFirst && isDragging && (
                   <motion.div
                     key="desk-drop-banner"
-                    initial={shouldReduceMotion ? false : { opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
-                    transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: [0.2, 0, 0, 1] }}
-                    className="overflow-hidden"
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, transition: { duration: shouldReduceMotion ? 0 : 0.12, ease: [0.2, 0, 0, 1] } }}
+                    transition={{ duration: shouldReduceMotion ? 0 : 0.15, ease: [0.2, 0, 0, 1] }}
                   >
                     <div className="desk-drop-banner">
                       <Upload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

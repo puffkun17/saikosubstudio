@@ -8,15 +8,16 @@ import { FileFormatIcon, LanguageMark, resolveFileFormat } from '@/components/ui
 import { MiddleTruncate } from '@/components/ui/MiddleTruncate';
 import { DeskVolumeIcon } from '@/components/Ingest/dragzone/DeskVolumeIcon';
 import { groupDisplayNames } from '@/components/Ingest/dragzone/QueueTree';
-import { CLEAR_CONFIRM_TIMEOUT_MS } from '@/components/Ingest/dragzone/QueueActionBar';
 import { FOLDER_UNSUPPORTED_HINT } from '@/components/Ingest/dragzone/environment';
 import { stageObjectMotion, useHandoffLayoutAllow } from '@/components/Ingest/dragzone/handoffLayout';
 import { groupDeskItems, normalizeDeskExt, type DeskGroup } from '@/core/deskGrouping';
 import { createShakeTracker, recordShakeMove, resetShakeTracker } from '@/core/deskGestures';
 import { EASE_OUT, MOTION_S, springNoBounce } from '@/core/motion';
 import {
+  CLEAR_CONFIRM_TIMEOUT_MS,
   formatBytes,
   languagesForItem,
+  type LanguageSpec,
   type PreflightItem,
 } from '@/components/Ingest/dragzone/preflight';
 
@@ -24,6 +25,17 @@ type DeskItem = PreflightItem & { sizeBytes: number };
 
 const LONG_MOVE = springNoBounce(MOTION_S.longMove);
 const TAB_SPRING = springNoBounce(MOTION_S.fast);
+
+const languagesForGroup = (items: DeskItem[]): LanguageSpec[] => {
+  const seen = new Map<string, LanguageSpec>();
+  for (const item of items) {
+    for (const spec of languagesForItem(item)) {
+      const key = spec.pair ? `${spec.pair.primary}+${spec.pair.secondary}` : spec.label;
+      if (!seen.has(key)) seen.set(key, spec);
+    }
+  }
+  return [...seen.values()];
+};
 
 const archiveSummaryText = (item: DeskItem): string | null => {
   if (item.kind !== 'zip' && item.kind !== 'archive') return null;
@@ -168,9 +180,9 @@ export const IngestDesk: React.FC<{
 
     const { display: itemDisplay } = groupDisplayNames(group.items.map((it) => it.name));
     return group.items.map((item, idx) => (
-      <span key={item.key} className="desk-ep-chip">
+      <span key={item.key} className={`desk-ep-chip ${!isParsing ? 'has-remove' : ''}`}>
         <span className="truncate">{itemDisplay[idx] ?? item.name}</span>
-        <span className="text-[11px] tabular-nums text-[var(--ink-faint)]">{formatBytes(item.sizeBytes)}</span>
+        <span className="text-[11px] tabular-nums text-[var(--ink-muted)]">{formatBytes(item.sizeBytes)}</span>
         {!isParsing && (
           <button
             type="button"
@@ -181,7 +193,7 @@ export const IngestDesk: React.FC<{
               onRemoveFile(item.key);
             }}
           >
-            <X className="h-3 w-3" />
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         )}
       </span>
@@ -202,7 +214,7 @@ export const IngestDesk: React.FC<{
           <div className="flex min-w-0 flex-1 items-baseline gap-2">
             {sharedPrefix ? (
               <>
-                <span className="shrink-0 text-[11px] font-medium tracking-wide text-[var(--ink-faint)]">
+                <span className="shrink-0 text-[11px] font-medium tracking-wide text-[var(--ink-muted)]">
                   共同前缀
                 </span>
                 <MiddleTruncate
@@ -362,7 +374,7 @@ export const IngestDesk: React.FC<{
                         )}
                       </div>
 
-                      <span className="desk-ledger-size tabular-nums text-xs text-[var(--ink-faint)]">
+                      <span className="desk-ledger-size tabular-nums text-xs text-[var(--ink-muted)]">
                         {formatBytes(item.sizeBytes)}
                       </span>
 
@@ -404,21 +416,20 @@ export const IngestDesk: React.FC<{
                     <AnimatePresence initial={false}>
                       {isExpanded && (
                         <motion.div
-                          initial={reduce ? false : { height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                          initial={reduce ? false : { opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
                           transition={{ duration: reduce ? 0 : MOTION_S.fast, ease: EASE_OUT }}
-                          className="overflow-hidden"
                         >
                           <div className="desk-drawer">
                             {entryPrefix && (
-                              <p className="flex min-w-0 items-baseline gap-1.5 pb-1 text-[11px] text-[var(--ink-faint)]">
+                              <p className="flex min-w-0 items-baseline gap-1.5 pb-1 text-[11px] text-[var(--ink-muted)]">
                                 <span className="shrink-0">包内前缀</span>
                                 <MiddleTruncate
                                   text={entryPrefix}
                                   keepTail={12}
                                   title={entryPrefix}
-                                  className="min-w-0 font-mono text-[11.5px] text-[var(--ink-muted)]"
+                                  className="min-w-0 font-mono text-[11.5px] text-[var(--ink-body)]"
                                 />
                               </p>
                             )}
@@ -438,7 +449,7 @@ export const IngestDesk: React.FC<{
                               </div>
                             ))}
                             {entries.length > 24 && (
-                              <p className="pt-1 text-xs text-[var(--ink-faint)]">
+                              <p className="pt-1 text-xs text-[var(--ink-muted)]">
                                 仅展示前 24 条（共 {entries.length} 条）
                               </p>
                             )}
@@ -456,7 +467,7 @@ export const IngestDesk: React.FC<{
             {groups.map((group) => {
               const sel = selectedGroupId === group.id;
               const firstItem = group.items[0];
-              const langs = languagesForItem(firstItem);
+              const langs = languagesForGroup(group.items);
               const desc = group.isStack
                 ? `${group.ext.toUpperCase()} 同源序列（${group.continuityNote || `共 ${group.items.length} 份`}） · ${formatBytes(group.totalBytes)}`
                 : `${archiveSummaryText(firstItem) || firstItem.note} · ${formatBytes(group.totalBytes)}`;
@@ -502,6 +513,14 @@ export const IngestDesk: React.FC<{
                           size="sm"
                         />
                       ))}
+                      {langs.length > 2 && (
+                        <span
+                          className="inline-flex h-[18px] items-center rounded-[var(--pt-radius-sm)] border border-[var(--rule-hair)] bg-[var(--paper-sunken)] px-1.5 font-mono text-[10.5px] font-medium text-[var(--ink-muted)]"
+                          title={langs.slice(2).map((s) => s.label).join('、')}
+                        >
+                          +{langs.length - 2}
+                        </span>
+                      )}
                     </div>
 
                     <div className="desk-ledger-actions">
@@ -539,11 +558,10 @@ export const IngestDesk: React.FC<{
                   <AnimatePresence initial={false}>
                     {sel && (
                       <motion.div
-                        initial={reduce ? false : { height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                        initial={reduce ? false : { opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
                         transition={{ duration: reduce ? 0 : MOTION_S.fast, ease: EASE_OUT }}
-                        className="overflow-hidden"
                       >
                         <div className="desk-drawer desk-drawer--chips">
                           {renderGroupDrawerItems(group)}
@@ -671,7 +689,7 @@ export const IngestDesk: React.FC<{
                     清空
                   </button>
 
-                  <span className="hidden items-center gap-1.5 pl-1.5 text-xs text-[var(--ink-faint)] md:inline-flex">
+                  <span className="hidden items-center gap-1.5 pl-1.5 text-xs text-[var(--ink-muted)] md:inline-flex">
                     <HardDrive className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>仅在本地处理</span>
                   </span>
