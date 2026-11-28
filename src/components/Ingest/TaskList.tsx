@@ -855,13 +855,11 @@ export const TaskList: React.FC = () => {
                 ] as const).map((option) => {
                   const active = alignmentMode === option.id;
                   return (
-                    <motion.button
+                    <button
                       key={option.id}
                       type="button"
                       role="radio"
                       aria-checked={active}
-                      whileTap={reduceMotion ? undefined : { scale: 0.99 }}
-                      transition={{ duration: 0.1 }}
                       onClick={() => setAlignmentMode(option.id)}
                       className="align-choice__item v4-focus-ring"
                     >
@@ -873,7 +871,7 @@ export const TaskList: React.FC = () => {
                         {option.label}
                       </span>
                       <span className="ds-meta">{option.hint}</span>
-                    </motion.button>
+                    </button>
                   );
                 })}
               </div>

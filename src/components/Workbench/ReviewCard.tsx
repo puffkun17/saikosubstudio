@@ -93,14 +93,12 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
             const locked = zero && !on;
             const label = REVIEW_FOCUS_LABEL[chip.id];
             return (
-              <motion.button
+              <button
                 key={chip.id}
                 type="button"
                 className={`wb-pill wb-focus-ring${on ? ' wb-sel' : ''}${zero ? ' is-zero' : ''}`}
                 aria-pressed={on}
                 disabled={locked}
-                whileTap={reduce || locked ? undefined : { scale: 0.98 }}
-                transition={{ duration: 0.1 }}
                 data-testid={`focus-${chip.id}`}
                 data-count={chip.count}
                 title={zero
@@ -113,7 +111,7 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
                 <span className={`wb-pill__swatch wb-pill__swatch--${chip.id}`} aria-hidden="true" />
                 {label}
                 <i>{chip.count}</i>
-              </motion.button>
+              </button>
             );
           })}
         </div>

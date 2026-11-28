@@ -460,7 +460,6 @@ function buildExpandedDialogueRows(
   const turns = splitPackedDialogueTurns(packed.sourceText);
   if (!turns) return null;
 
-  const primarySource = packedIsZh ? packed : firstCounterpart;
   const groupId = `dialogue-${packed.sourceIndex}-${firstCounterpart.sourceIndex}-${secondCounterpart.sourceIndex}`;
 
   const makeRow = (turn: string, counterpart: PreprocessedRow): ExpandedDialogueRow => ({
@@ -476,7 +475,7 @@ function buildExpandedDialogueRows(
       timingSource: packedIsZh ? 'secondary' : 'primary',
       groupId,
       offsetMs: secondaryOffsetMs !== 0 ? secondaryOffsetMs : undefined,
-      primary: createSourceRef(primarySource),
+      primary: createSourceRef(packedIsZh ? packed : counterpart),
       secondary: createSourceRef(packedIsZh ? counterpart : packed),
     },
   });

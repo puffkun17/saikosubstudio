@@ -69,3 +69,25 @@ test('splitSingleBilingualText splits Chinese + accented Romance cues cleanly', 
   assert.equal(S.splitSingleBilingualText('你好，朋友们！¡Hola, amigos!'), '你好，朋友们！\n¡Hola, amigos!');
   assert.equal(S.splitSingleBilingualText('Écoute-moi bien 快点听我说'), '快点听我说\nÉcoute-moi bien');
 });
+
+test('buildExpandedDialogueRows sets distinct provenance.primary and rowId when packedIsZh is false', () => {
+  const zh = S.parseSubtitle(cuesToSrt([
+    [1000, 2400, '先走吧。'],
+    [2500, 4200, '我留下。'],
+  ], S.msToTime));
+  const en = S.parseSubtitle(cuesToSrt([
+    [1000, 4200, '- Go ahead.\\N- I will stay.'],
+  ], S.msToTime));
+
+  for (const mode of ['standard', 'industrial']) {
+    const rows = mode === 'standard' ? S.mergeSubtitles(zh, en) : S.alignSubtitlesIndustrial(zh, en);
+    assert.equal(rows.length, 2, `${mode}: expected 2 expanded rows`);
+    assert.equal(rows[0].alignment, 'expanded-dialogue');
+    assert.equal(rows[1].alignment, 'expanded-dialogue');
+    assert.equal(rows[0].provenance?.primary?.cueIndex, 1);
+    assert.equal(rows[0].provenance?.primary?.text, '先走吧。');
+    assert.equal(rows[1].provenance?.primary?.cueIndex, 2);
+    assert.equal(rows[1].provenance?.primary?.text, '我留下。');
+    assert.notEqual(rows[0].rowId, rows[1].rowId);
+  }
+});
