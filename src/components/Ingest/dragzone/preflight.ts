@@ -7,6 +7,9 @@ import { detectLanguagePairByFilename, type FilenameLanguagePair } from '@/core/
 
 /** DragZone 预检：队列条目类型、常量与纯函数（无 React、无 I/O 副作用）。 */
 
+/** 清空确认窗口：超时自动收回，避免误触后一直挂着危险按钮。 */
+export const CLEAR_CONFIRM_TIMEOUT_MS = 4000;
+
 export type ParseStatus = 'reading' | 'analyzing' | 'success' | 'warning' | 'skipped';
 
 export interface ParsingFileState {
