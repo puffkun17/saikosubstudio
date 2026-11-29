@@ -12,6 +12,7 @@ import { ExportPanel } from '@/hooks/useExport';
 import { resolvePreviewStyle } from '@/utils/previewStyle';
 import { isHiddenByPolicy } from '@/core/lineKinds';
 import { SPECIAL_LABEL, specialIndices, pagerOrdinal, stepSpecial, slideIndexFor, type SpecialKind } from '@/core/specialLines';
+import { CINEMA_DEMO_SCENES, normalizeCinemaSceneId } from '@/core/cinemaPresets';
 import { OverlayPortal } from '@/components/Global/OverlayPortal';
 import { ChevronLeft, SlidersHorizontal, SquareArrowRightExit, X } from 'lucide-react';
 import { SubtitleDataSlot, BackdropSlot, StyleSettings } from '@/types/subtitleTypes';
@@ -190,10 +191,15 @@ export const TheaterStep: React.FC = () => {
     setWorkflowStep(2);
   };
 
-  // 放映厅只保留片源剧照 / 默认影院画面，旧场景配置统一回退到影院模式。
+  // Preserve selected built-in cinema scenes (`amber-2046`, `starlight`, `midnight-rose`) cleanly.
+  const activeCinemaScene = React.useMemo(() => {
+    const normalized = normalizeCinemaSceneId(sceneBackground);
+    return CINEMA_DEMO_SCENES.find((scene) => scene.key === normalized) ?? CINEMA_DEMO_SCENES[0];
+  }, [sceneBackground]);
   useEffect(() => {
-    if (sceneBackground !== 'cinema') {
-      setSceneBackground('cinema');
+    const normalized = normalizeCinemaSceneId(sceneBackground);
+    if (sceneBackground !== normalized && sceneBackground !== 'amber-2046' && sceneBackground !== 'starlight' && sceneBackground !== 'midnight-rose') {
+      setSceneBackground(normalized);
     }
   }, [sceneBackground, setSceneBackground]);
 
@@ -291,7 +297,7 @@ export const TheaterStep: React.FC = () => {
           
             <div>
               <h2 className="ds-head">字幕预览</h2>
-              <p className="ds-meta">{theaterAspect} · {tmdbBackdrop ? '影片剧照' : '默认背景'}</p>
+              <p className="ds-meta">{theaterAspect} · {tmdbBackdrop ? '影片剧照' : `内置影院 · ${activeCinemaScene.name}`}</p>
             </div>
           </div>
 

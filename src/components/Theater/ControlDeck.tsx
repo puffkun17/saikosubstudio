@@ -3,6 +3,7 @@
 import React from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useStudioStore } from '@/store/useStudioStore';
+import { CINEMA_DEMO_SCENES, normalizeCinemaSceneId } from '@/core/cinemaPresets';
 import {
   Check,
   Image as ImageIcon,
@@ -123,10 +124,19 @@ export const TheaterDockOptions: React.FC<{
   onAdvanceStill?: () => void;
 }> = ({ panel, carouselOn = false, onAdvanceStill }) => {
   const {
-    theaterAspect, setTheaterAspect, tmdbBackdrop, tmdbBackdropList, setTmdbBackdrop, shuffleBackdrop,
+    theaterAspect,
+    setTheaterAspect,
+    sceneBackground,
+    setSceneBackground,
+    tmdbBackdrop,
+    tmdbBackdropList,
+    setTmdbBackdrop,
+    shuffleBackdrop,
   } = useStudioStore(useShallow((state) => ({
     theaterAspect: state.theaterAspect,
     setTheaterAspect: state.setTheaterAspect,
+    sceneBackground: state.sceneBackground,
+    setSceneBackground: state.setSceneBackground,
     tmdbBackdrop: state.tmdbBackdrop,
     tmdbBackdropList: state.tmdbBackdropList,
     setTmdbBackdrop: state.setTmdbBackdrop,
@@ -134,6 +144,7 @@ export const TheaterDockOptions: React.FC<{
   })));
   const hasBackdropPool = tmdbBackdropList.length > 0;
   const canShuffleBackdrop = tmdbBackdropList.length > 1;
+  const activeSceneId = normalizeCinemaSceneId(sceneBackground);
 
   if (panel === 'aspect') {
     return (
@@ -146,13 +157,40 @@ export const TheaterDockOptions: React.FC<{
   }
   if (panel === 'backdrop') {
     return (
-      <div className="ds-dock__list" aria-label="剧照">
-        <MenuItem active={!tmdbBackdrop} icon={<ImageOff className="h-4 w-4 stroke-[2]" aria-hidden="true" />} title="默认背景" description="不使用剧照" onClick={() => setTmdbBackdrop(null)} />
+      <div className="ds-dock__list" aria-label="剧照与影院场景">
+        <div className="px-4 pb-1 pt-2 text-[11px] font-semibold tracking-wider text-[var(--ink-muted)]">
+          内置影院场景（与首页示例同源）
+        </div>
+        {CINEMA_DEMO_SCENES.map((scene) => {
+          const isSceneActive = !tmdbBackdrop && activeSceneId === scene.key;
+          return (
+            <MenuItem
+              key={scene.key}
+              active={isSceneActive}
+              icon={
+                <span
+                  className="block h-5 w-5 rounded-[4px] border border-[var(--rule-strong)]"
+                  style={{ background: scene.background }}
+                />
+              }
+              title={scene.name}
+              description={scene.tagline}
+              onClick={() => {
+                setTmdbBackdrop(null);
+                setSceneBackground(scene.key);
+              }}
+            />
+          );
+        })}
+
+        <div className="mt-2 border-t border-[var(--rule-hair)] px-4 pb-1 pt-3 text-[11px] font-semibold tracking-wider text-[var(--ink-muted)]">
+          TMDB 影片剧照
+        </div>
         <MenuItem
           active={Boolean(tmdbBackdrop)}
           disabled={!hasBackdropPool}
           icon={<ImageIcon className="h-4 w-4 stroke-[2]" aria-hidden="true" />}
-          title={hasBackdropPool ? `影片剧照（${tmdbBackdropList.length} 张）` : '影片剧照'}
+          title={hasBackdropPool ? `使用影片剧照（${tmdbBackdropList.length} 张）` : '使用影片剧照'}
           description={hasBackdropPool ? '取自匹配影片' : '需先匹配影片'}
           onClick={() => { if (hasBackdropPool && !tmdbBackdrop) setTmdbBackdrop(tmdbBackdropList[0]); }}
         />

@@ -10,8 +10,8 @@ import { countHiddenByPolicy } from '@/core/lineKinds';
 
 const OPTIONS: { value: AuxiliarySubtitleMode; label: string; tip: string }[] = [
   { value: 'keep', label: '完整', tip: '全保留：辅助字幕全部保留到预览与导出' },
-  { value: 'smart', label: '智能', tip: '隐去环境音与配乐类 SDH；标题告示、歌词、署名不受影响' },
-  { value: 'clean', label: '清洁', tip: '对白优先：另隐去其余 SDH 与旁白说明；标题告示、歌词、署名不受影响' },
+  { value: 'smart', label: '去音效', tip: '隐去环境音与配乐类 SDH；标题告示、歌词、署名不受影响' },
+  { value: 'clean', label: '仅对白', tip: '对白优先：另隐去其余 SDH 与旁白说明；标题告示、歌词、署名不受影响' },
 ];
 
 /** Compact 3-segment 输出 control for the workbench header (行为同 AuxiliaryPolicy). */

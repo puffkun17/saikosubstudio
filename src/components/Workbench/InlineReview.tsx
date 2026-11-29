@@ -39,6 +39,11 @@ export const InlineReview: React.FC<InlineReviewProps> = ({
   if (checked) return null;
 
   const kindLabel = STRUCTURE_KIND_LABEL[item.category] || item.category;
+  const isWatch = !isSuspect && item.severity === 'watch';
+  const groupCount = item.rowIndexes.length;
+  const groupSpanLabel = groupCount > 1
+    ? `#${Math.min(...item.rowIndexes)}–#${Math.max(...item.rowIndexes)} · 共 ${groupCount} 行`
+    : null;
   const pickedLabel = SUSPECT_CATEGORY_OPTIONS.find((o) => o.kind === picked)?.label ?? '';
 
   return (
@@ -46,7 +51,7 @@ export const InlineReview: React.FC<InlineReviewProps> = ({
       initial={reduce ? false : { opacity: 0, y: -4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: reduce ? 0 : MOTION_S.fast, ease: EASE_OUT }}
-      className="wb-inline"
+      className={`wb-inline${isWatch ? ' wb-inline--watch' : ''}`}
       data-testid={isSuspect ? 'inline-review-suspect' : 'inline-review-structure'}
       onClick={(e) => e.stopPropagation()}
     >
@@ -56,13 +61,21 @@ export const InlineReview: React.FC<InlineReviewProps> = ({
             <>
               <span className="wb-inline__k"><AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />类别待定</span>
               <p className="wb-inline__r">
-                请选择归类，将决定「智能 / 清洁」模式是否保留。
+                请选择归类，将决定「去音效 / 仅对白」导出是否保留。
                 {item.reason ? `（${item.reason}）` : ''}
               </p>
             </>
           ) : (
             <>
-              <span className="wb-inline__k"><AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />结构差异 · {kindLabel}</span>
+              <span className="wb-inline__k">
+                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                {isWatch ? `边界留意 · ${kindLabel}` : `结构差异 · ${kindLabel}`}
+              </span>
+              {groupSpanLabel ? (
+                <span className="inline-flex items-center rounded-[var(--pt-radius-sm)] border border-[var(--rule-hair)] bg-[var(--paper-sunken)] px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--ink-muted)]">
+                  {groupSpanLabel}
+                </span>
+              ) : null}
               <p className="wb-inline__r">{item.reason}</p>
             </>
           )}

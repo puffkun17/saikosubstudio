@@ -68,6 +68,8 @@ function withSecurityHeaders(response: Response, { html }: { html: boolean }): R
 function isHtmlPath(pathname: string): boolean {
   return (
     pathname === "/"
+    || pathname === "/guide"
+    || pathname === "/guide/"
     || pathname === "/about"
     || pathname === "/about/"
     || pathname === "/feedback"
@@ -76,11 +78,12 @@ function isHtmlPath(pathname: string): boolean {
   );
 }
 
-/** Map /about and /feedback (no trailing slash) to MPA directory index HTML. */
+/** Map /guide, /about and /feedback (no trailing slash) to MPA directory index HTML. */
 function assetRequestFor(request: Request): Request {
   const url = new URL(request.url);
   let path = url.pathname;
-  if (path === "/about") path = "/about/";
+  if (path === "/guide") path = "/guide/";
+  else if (path === "/about") path = "/about/";
   else if (path === "/feedback") path = "/feedback/";
   if (path !== url.pathname) {
     url.pathname = path;

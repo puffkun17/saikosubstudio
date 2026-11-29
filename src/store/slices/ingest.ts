@@ -108,7 +108,7 @@ export const createIngestSlice: StateCreator<StudioState, [], [], IngestSlice> =
   selectedTaskId: null,
   isDragging: false,
   isProcessing: false,
-  alignmentMode: 'standard',
+  alignmentMode: 'industrial',
   setAlignmentMode: (alignmentMode) => {
     // Mode switch must not wipe ingest; only the next merge consumes the new mode.
     set({ alignmentMode });
@@ -501,12 +501,14 @@ export const createIngestSlice: StateCreator<StudioState, [], [], IngestSlice> =
     };
     // Parse + merge/alignment run in a native Web Worker (src/workers/merge.worker.ts);
     // the main thread only applies the result. In-thread (synchronous) when Workers are unavailable.
+    const mode = get().alignmentMode;
     const input: MergeJobInput = {
       zhText: files.zh?.text || '',
       enText: files.en?.text || '',
       commentaryText: files.commentary?.text || '',
-      mode: get().alignmentMode,
+      mode,
       bilingualSingle: Boolean(currentTask?.isBilingualSingle && files.zh),
+      strictTiming: mode === 'standard',
     };
     const onEvent = (event: MergeJobEvent) => {
       if (!isCurrentMerge()) return;
@@ -516,8 +518,8 @@ export const createIngestSlice: StateCreator<StudioState, [], [], IngestSlice> =
         get().setStatusNotice({
           id: 'alignment-auto-industrial',
           tone: 'notice',
-          title: '已自动改用精校',
-          message: '智能对齐出现较多未配对行，已在不重新导入的前提下改用精校对齐。',
+          title: '已切换为自动对齐',
+          message: '严格时间窗存在较多未配对行，已在本机自动改用全局动态对齐。',
         });
       }
     };

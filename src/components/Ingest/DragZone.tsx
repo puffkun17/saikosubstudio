@@ -10,8 +10,8 @@ import { HomepageHeroStage } from '@/components/Ingest/dragzone/HomepageHeroStag
 import { summarizeImportForChip } from '@/utils/importSummary';
 import {
   MAX_DROPPED_ENTRIES,
+  PHASE_STEPS,
   collectEntryFiles,
-  sleep,
   summarizeQueue,
   type IncomingFile,
 } from '@/components/Ingest/dragzone/preflight';
@@ -67,6 +67,9 @@ export const DragZone: React.FC = () => {
   const {
     isParsing: isParsingLive,
     ceremony: ceremonyLive,
+    ingestPhase,
+    ingestMessage,
+    resultChips,
     retryMatch,
     chooseManualSearch,
     importSummary,
@@ -218,37 +221,99 @@ export const DragZone: React.FC = () => {
     }
 
     if (incoming.length === 0) return;
-
-    // Empty → queue: short accept flash (CSS only), then reveal tree.
-    if (queuedItems.length === 0 && !shouldReduceMotion) {
-      setIsAccepting(true);
-      await sleep(180);
-      addFilesToQueue(incoming);
-      setIsAccepting(false);
-      return;
-    }
+    setIsAccepting(false);
     addFilesToQueue(incoming);
   };
 
-  // 等待态（文件仅在本地处理 / 还没匹配到影片）：清单还在时放在清单上方，文件行不消失、只读。
+  const activeStepIndex = PHASE_STEPS.findIndex((step) => step.id === ingestPhase);
+  const resolvedStepIdx = activeStepIndex >= 0
+    ? activeStepIndex
+    : ingestPhase === 'ready'
+      ? PHASE_STEPS.length - 1
+      : 0;
+  const progressRatio = Math.min(1, Math.max(0.14, (resolvedStepIdx + 1) / PHASE_STEPS.length));
+
+  // 等待态（影院感进度轨道 + 实时阶段 + 命中结果标签；不再灰蒙蒙洗白下方的队列）
   const ceremonyStatus = (
-    <div className="flex flex-col items-center gap-2.5 text-center">
-      {ceremony?.needsChoice ? (
-        <span className="ingest-local-static" aria-hidden="true" data-ingest-match-static>
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-            <circle cx="10.5" cy="10.5" r="5.5" />
-            <path d="M15 15l4.5 4.5" />
-          </svg>
-        </span>
-      ) : (
-        <span className="ingest-local-spinner" aria-hidden="true" />
+    <div className="w-full" data-ingest-ceremony-panel>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {ceremony?.needsChoice ? (
+            <span className="ingest-local-static shrink-0" aria-hidden="true" data-ingest-match-static>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <circle cx="10.5" cy="10.5" r="5.5" />
+                <path d="M15 15l4.5 4.5" />
+              </svg>
+            </span>
+          ) : (
+            <span className="studio-pulse-dot shrink-0" aria-hidden="true" />
+          )}
+          <div className="min-w-0">
+            <p className="text-sm font-semibold tracking-tight text-[var(--ink-strong)] md:text-[15px]" data-ingest-parsing-title>
+              {ceremony?.needsChoice ? '还没匹配到影片' : ingestMessage || '正在本地整理字幕…'}
+            </p>
+            <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+              文件仅在本地解码与匹配，不上传服务器
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5" aria-hidden="true">
+          {PHASE_STEPS.map((step, idx) => {
+            const done = ingestPhase === 'ready' || idx < resolvedStepIdx;
+            const current = !done && idx === resolvedStepIdx;
+            return (
+              <span
+                key={step.id}
+                className={`inline-flex items-center gap-1.5 rounded-[var(--pt-radius-sm)] border px-2 py-0.5 text-[11.5px] font-medium transition-colors ${
+                  current
+                    ? 'border-[var(--accent-line)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                    : done
+                      ? 'border-[var(--rule-hair)] bg-[var(--paper-sunken)] text-[var(--ink-strong)]'
+                      : 'border-transparent text-[var(--ink-muted)]'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    current ? 'bg-[var(--accent)]' : done ? 'bg-[var(--state-success)]' : 'bg-[var(--rule-strong)]'
+                  }`}
+                />
+                {step.label}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Kinetic hairline progress bar */}
+      <div className="mt-3 h-[3px] w-full overflow-hidden rounded-full bg-[var(--paper-sunken)]" aria-hidden="true">
+        <motion.div
+          className="h-full origin-left rounded-full bg-[var(--accent)]"
+          initial={{ scaleX: 0.14 }}
+          animate={{ scaleX: progressRatio }}
+          transition={shouldReduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 28 }}
+        />
+      </div>
+
+      {resultChips.length > 0 && !ceremony?.needsChoice && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          {resultChips.map((chip) => (
+            <motion.span
+              key={chip}
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.16 }}
+              className="rounded-[var(--pt-radius-sm)] border border-[var(--rule-hair)] bg-[var(--paper-sheet)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--ink-body)]"
+            >
+              {chip}
+            </motion.span>
+          ))}
+        </div>
       )}
-      <p className="text-base font-semibold tracking-tight text-[var(--v4-text)]" data-ingest-parsing-title>
-        {ceremony?.needsChoice ? '还没匹配到影片' : '文件仅在本地处理'}
-      </p>
+
       {ceremony?.needsChoice ? (
-        <div className="mt-2 flex flex-col items-center gap-2.5" data-ingest-match-choice>
-          <p className="max-w-[22rem] px-4 text-center text-sm text-balance text-[var(--ink-muted)]">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--rule-hair)] pt-3" data-ingest-match-choice>
+          <p className="text-xs text-[var(--ink-muted)] md:text-sm">
             {ceremony.choiceReason === 'failed'
               ? '影片资料没有取到。可以再试一次，或自己输入片名。'
               : '影片资料还没回来。可以再试一次，或自己输入片名。'}

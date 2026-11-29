@@ -47,6 +47,11 @@ export const WorkbenchStep: React.FC = () => {
     setShowAllSubs,
     showAllSubs,
     setLineKind,
+    files,
+    alignmentMode,
+    setAlignmentMode,
+    runSubtitleMerge,
+    isProcessing,
   } = useStudioStore(useShallow((state) => ({
     processedSubs: state.processedSubs,
     tasks: state.tasks,
@@ -63,6 +68,11 @@ export const WorkbenchStep: React.FC = () => {
     setShowAllSubs: state.setShowAllSubs,
     showAllSubs: state.showAllSubs,
     setLineKind: state.setLineKind,
+    files: state.files,
+    alignmentMode: state.alignmentMode,
+    setAlignmentMode: state.setAlignmentMode,
+    runSubtitleMerge: state.runSubtitleMerge,
+    isProcessing: state.isProcessing,
   })));
   const { setInfoBar, setForwardAction } = useWorkflowChrome();
 
@@ -259,6 +269,8 @@ export const WorkbenchStep: React.FC = () => {
 
   useEffect(() => {
     const activeTask = tasks.find((task) => task.id === selectedTaskId);
+    const hasDualTracks = Boolean(activeTask && !activeTask.isBilingualSingle && files.zh && files.en);
+    const nextAlignMode = alignmentMode === 'industrial' ? 'standard' : 'industrial';
     const reviewOn = focus === 'review';
     const reviewLocked = counts.reviewRemaining <= 0 && !reviewOn;
     const gateLabel = `待核 ${counts.reviewRemaining}`;
@@ -269,6 +281,24 @@ export const WorkbenchStep: React.FC = () => {
       onBack: () => setWorkflowStep(1),
       display: (
         <div className="wb-infobar-tools">
+          {hasDualTracks ? (
+            <button
+              type="button"
+              disabled={isProcessing}
+              onClick={() => {
+                setAlignmentMode(nextAlignMode);
+                runSubtitleMerge();
+              }}
+              data-testid="wb-align-toggle"
+              className="wb-focus-ring hidden h-8 cursor-pointer items-center gap-1.5 rounded-[var(--pt-radius-md)] border border-[var(--rule-hair)] bg-[var(--paper-sunken)] px-2.5 text-xs font-medium text-[var(--ink-body)] transition-colors hover:border-[var(--rule-strong)] hover:text-[var(--ink-strong)] disabled:opacity-50 lg:inline-flex"
+              title={alignmentMode === 'industrial' ? '当前为自动对齐，点击在本机重算为严格守轴' : '当前为严格守轴，点击在本机重算为自动对齐'}
+            >
+              <span className="text-[var(--ink-muted)]">对齐</span>
+              <span className="font-semibold text-[var(--ink-strong)]">
+                {alignmentMode === 'industrial' ? '自动' : '守轴'}
+              </span>
+            </button>
+          ) : null}
           <OutputModeControl />
           <button
             type="button"
@@ -296,6 +326,12 @@ export const WorkbenchStep: React.FC = () => {
   }, [
     tasks,
     selectedTaskId,
+    files.zh,
+    files.en,
+    alignmentMode,
+    setAlignmentMode,
+    runSubtitleMerge,
+    isProcessing,
     setInfoBar,
     setWorkflowStep,
     counts.reviewRemaining,

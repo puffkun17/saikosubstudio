@@ -96,6 +96,12 @@ const getRowSides = (row: SubRow) => {
   }
 
   const text = lines[0] || '';
+  if (row.provenance?.timingSource === 'primary') {
+    return { primaryText: text, secondaryText: '' };
+  }
+  if (row.provenance?.timingSource === 'secondary') {
+    return { primaryText: '', secondaryText: text };
+  }
   return isCjkText(text)
     ? { primaryText: text, secondaryText: '' }
     : { primaryText: '', secondaryText: text };

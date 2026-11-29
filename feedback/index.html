@@ -2,11 +2,25 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      (function () {
+        try {
+          var k = 'nexus_site_theme';
+          var t = localStorage.getItem(k);
+          if (t !== 'light' && t !== 'dark') {
+            t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SaikoSubStudio</title>
-    <meta name="description" content="Tool for aligning, merging and styling bilingual subtitles with cinema preview simulator." />
+    <title>提交反馈 · SaikoSubStudio</title>
+    <meta name="description" content="向 SaikoSubStudio 开发者反馈使用问题或功能建议。" />
     <meta name="application-name" content="SaikoSubStudio" />
-    <meta name="theme-color" content="#eae3d6" />
+    <meta name="theme-color" content="#efece7" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="SaikoSub" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />

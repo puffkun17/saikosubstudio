@@ -9,6 +9,12 @@ test.describe('entry pages smoke', () => {
     await expect(importCta).toContainText(/导入字幕/);
   });
 
+  test('guide page loads', async ({ page }) => {
+    await page.goto('/guide');
+    await expect(page.locator('main')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/使用指南/).first()).toBeVisible();
+  });
+
   test('about page loads', async ({ page }) => {
     await page.goto('/about');
     await expect(page.locator('main')).toBeVisible({ timeout: 20_000 });

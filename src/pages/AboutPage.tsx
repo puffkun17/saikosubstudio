@@ -1,4 +1,34 @@
-import { FileLock2, MessageSquareText, ShieldCheck } from "lucide-react";
+'use client';
+
+import { motion, useReducedMotion } from 'motion/react';
+import {
+  BookOpen,
+  Database,
+  FileLock2,
+  HardDrive,
+  MessageSquareText,
+  Scale,
+  ShieldCheck,
+} from 'lucide-react';
+import { EASE_OUT, MOTION_S } from '@/core/motion';
+
+const PILLARS = [
+  {
+    icon: HardDrive,
+    title: '纯本地处理',
+    desc: '字幕文本、编码转码、压缩包与参照媒体全在本机内存与 Web Worker 运行，永不上传服务器。',
+  },
+  {
+    icon: Database,
+    title: '可控的本地存储',
+    desc: '历史存档与界面偏好只保存在当前浏览器（IndexedDB / localStorage），无账号、不追踪。',
+  },
+  {
+    icon: Scale,
+    title: 'TMDB 最小化请求',
+    desc: '仅当你匹配影片资料时发送片名、类型或年份，不附带字幕内容、文件路径或个人标识。',
+  },
+] as const;
 
 const Section = ({
   title,
@@ -9,101 +39,156 @@ const Section = ({
   en?: string;
   children: React.ReactNode;
 }) => (
-  <section className="border-t border-[var(--v4-line)] py-[var(--ds-gap-section)] first:border-t-0 first:pt-0">
-    <h2 className="text-lg font-semibold tracking-tight text-[var(--v4-text)]">{title}</h2>
+  <section className="border-t border-[var(--rule-hair)] py-6 first:border-t-0 first:pt-0">
+    <h2 className="text-base font-semibold tracking-tight text-[var(--ink-strong)]">{title}</h2>
     {en ? (
-      <p className="mt-1 text-sm font-medium leading-6 text-[var(--v4-text-faint)]">{en}</p>
+      <p className="mt-1 text-xs font-medium tracking-wide text-[var(--ink-muted)]">{en}</p>
     ) : null}
-    <div className="ds-body mt-[var(--ds-gap-item)] space-y-[var(--ds-gap-item)] text-[var(--v4-text-muted)]">{children}</div>
+    <div className="mt-3 space-y-3 text-sm leading-6 text-[var(--ink-body)]">{children}</div>
   </section>
 );
 
 export default function AboutPage() {
+  const reduce = useReducedMotion();
+
   return (
     <main className="flex-1 overflow-y-auto bg-[var(--v4-canvas)] px-[var(--ds-page-x)] py-[var(--ds-gap-section)] md:py-8">
       <div className="mx-auto w-full max-w-3xl pb-[var(--ds-gap-section)]">
-        <div className="mt-3 flex items-start gap-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--v4-accent)]/25 bg-[var(--v4-accent-soft)] text-[var(--v4-accent-strong)]">
+        <motion.header
+          initial={reduce ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduce ? 0 : MOTION_S.base, ease: EASE_OUT }}
+          className="mt-2 flex items-start gap-4"
+        >
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--accent-line)] bg-[var(--accent-soft)] text-[var(--accent-text)]">
             <ShieldCheck className="h-5 w-5 stroke-[2]" aria-hidden="true" />
           </div>
           <div>
-            <p className="text-xs font-semibold tracking-[0.12em] text-[var(--v4-accent-strong)]">SAIKOSUBSTUDIO / POLICY</p>
-            <h1 className="ds-title !text-[24px] mt-[var(--ds-gap-item)]">隐私与版权说明</h1>
-            <p className="mt-1 text-sm font-medium tracking-[0.04em] text-[var(--v4-text-faint)]">Privacy &amp; Copyright Notice</p>
-            <p className="ds-body mt-[var(--ds-gap-group)] max-w-[68ch] text-[var(--v4-text-muted)]">
-              文件处理在当前设备本地完成，不会上传到本站；片源资料检索与反馈提交遵循最小必要原则。
+            <p className="text-xs font-semibold tracking-[0.12em] text-[var(--accent-text)]">
+              SAIKOSUBSTUDIO · PRIVACY &amp; LEGAL
             </p>
-            <p className="mt-1 text-sm leading-6 text-[var(--v4-text-faint)]">
-              Local processing by default. Optional title lookup and feedback send only the minimum fields required.
+            <h1 className="ds-title mt-1 !text-[24px]">隐私政策与版权法律说明</h1>
+            <p className="mt-1 text-xs font-medium tracking-[0.04em] text-[var(--ink-muted)]">
+              Privacy Notice, Metadata Attribution &amp; Terms of Local Use
+            </p>
+            <p className="mt-2.5 max-w-[68ch] text-sm leading-6 text-[var(--ink-body)]">
+              SaikoSubStudio 将字幕与媒体计算保留在你的设备上；外部元数据检索与人工反馈均严格遵循最小必要原则。
             </p>
           </div>
+        </motion.header>
+
+        {/* Three Commitment Tiles */}
+        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          {PILLARS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="rounded-[var(--studio-radius-card)] border border-[var(--rule-hair)] bg-[var(--paper-sheet)] p-4 shadow-[var(--studio-elev-card)]"
+              >
+                <Icon className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
+                <h2 className="mt-2.5 text-sm font-semibold text-[var(--ink-strong)]">{item.title}</h2>
+                <p className="mt-1 text-xs leading-5 text-[var(--ink-muted)]">{item.desc}</p>
+              </div>
+            );
+          })}
         </div>
 
-        <div className="v4-panel ds-card mt-[var(--ds-gap-section)] rounded-lg">
-          <Section title="本地文件处理 / Local files" en="Subtitles and reference media stay in the browser; preferences may be stored on-device only.">
+        <div className="mt-6 rounded-[var(--studio-radius-card)] border border-[var(--rule-hair)] bg-[var(--paper-sheet)] p-6 shadow-[var(--studio-elev-card)]">
+          <Section
+            title="1. 本地文件与浏览器存储 / Local Processing & Storage"
+            en="Subtitle payloads never leave your browser; device storage can be cleared anytime."
+          >
             <p>
-              字幕、ZIP、7Z、RAR 字幕包与作为参照的本地媒体文件，均由浏览器在当前设备读取和处理，不会上传或保存到本站服务器。
+              你拖入或选择的字幕文件（SRT / ASS / SSA）、压缩包（ZIP / RAR / 7z）与作为参考的本地媒体，均只在当前设备内存中完成读取、语言判定与合轴导出，不会上传到本站服务器或第三方分析平台。
             </p>
             <p>
-              使用本工具期间的偏好选择、状态以及其他可记忆内容（例如「历史存档」），保存在当前设备的本地存储或缓存中，可随时删除；清除浏览器站点数据将移除这些记录。本工具不提供账号注册或登录；更换设备或清除站点数据后，本地记录不会自动同步。
+              使用过程中的界面偏好（浅/深色主题、网页缩放、默认命名规则）与「历史存档」保存在浏览器的本地存储与 IndexedDB 中。本站不提供账号体系，更换设备或清除浏览器站点数据后本地记录不会跨端同步。
             </p>
-            <p className="flex items-start gap-2 text-[var(--v4-text-faint)]">
-              <FileLock2 className="mt-1 h-4 w-4 shrink-0 text-[var(--v4-accent-strong)]" aria-hidden="true" />
-              导入限制用于防止异常文件不合理占用浏览器性能与内存，不会修改磁盘上的原始文件。
+            <p className="flex items-start gap-2 rounded-[var(--pt-radius-md)] border border-[var(--rule-hair)] bg-[var(--paper-sunken)] px-3.5 py-2.5 text-xs leading-5 text-[var(--ink-muted)]">
+              <FileLock2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
+              文件大小与解包条目护栏只用于保护浏览器稳定性，绝不会修改或覆盖磁盘上的原始文件。
             </p>
           </Section>
 
-          <Section title="影视资料与 TMDB / Metadata" en="Title search sends only necessary query fields via our TMDB proxy.">
+          <Section
+            title="2. 影视资料与 TMDB 接口披露 / Film Metadata & Attribution"
+            en="Title search sends only query parameters via our TMDB proxy."
+          >
             <p>
-              片名检索需要将检索词、媒体类型、年份或媒体 ID 等信息，通过本站的 TMDB 专用接口从官方途径获取片名、海报、剧照等元数据。请避免在输入中填写关联个人信息或可识别内容。
+              影片搜索与海报、剧照加载会将片名检索词、媒体类型、年份或条目 ID 经由本站代理接口向 The Movie Database (TMDB) 请求公开元数据。请勿在片名检索框中输入个人敏感信息。
             </p>
-            <p>本产品使用 TMDB API，但未获 TMDB 认可或认证。</p>
-            <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+            <p className="font-medium text-[var(--ink-strong)]">本产品使用 TMDB API，但未获 TMDB 认可或认证。</p>
+            <p className="text-xs text-[var(--ink-muted)]">
+              This product uses the TMDB API but is not endorsed or certified by TMDB.
+            </p>
             <div className="flex items-center gap-3 pt-1">
               <img
                 src="/tmdb_logo_blue_square.svg"
                 alt="The Movie Database (TMDB)"
                 className="h-8 w-auto object-contain"
               />
-              <p className="text-xs leading-5 text-[var(--v4-text-faint)]">
-                影片资料与部分图像来自 TMDB；展示其标识不代表获得背书。
+              <p className="text-xs leading-5 text-[var(--ink-muted)]">
+                影片资料、封面与剧照图像来源于 TMDB；展示其标识仅用于来源署名，不代表商业合作或官方背书。
               </p>
             </div>
           </Section>
 
-          <Section title="反馈提交 / Feedback" en="Only the text you choose to send is delivered to the developer.">
+          <Section
+            title="3. 反馈提交与基础服务日志 / Feedback & Hosting Telemetry"
+            en="Only explicitly submitted feedback reaches the developer."
+          >
             <p>
-              「提交反馈」页面仅提交你手动填写并确认的反馈类型与正文。开发者不会因此获得你的文件内容、属性信息、本地路径或浏览器诊断信息等个人标识信息。
-            </p>
-            <p>
+              在{' '}
               <a
                 href="/feedback"
-                className="inline-flex items-center gap-1.5 font-semibold text-[var(--v4-accent-strong)] underline-offset-4 hover:underline"
+                className="font-semibold text-[var(--accent-text)] underline-offset-4 hover:underline"
               >
-                <MessageSquareText className="h-4 w-4" aria-hidden="true" />
-                前往反馈页
+                提交反馈
               </a>
+              {' '}页面中，本站仅发送你主动选填的反馈分类、正文及你手动勾选附带的 E-xx 分类错误代码（仅代码枚举，绝不含字幕原文）。
+            </p>
+            <p>
+              静态资源与接口托管平台（Cloudflare）可能为防滥用与可用性维护记录标准 HTTP 请求元数据，但本站不会记录或统计任何字幕内容、文件名或本地目录结构。
             </p>
           </Section>
 
-          <Section title="服务日志与分析 / Service logs" en="Hosting may keep basic request and security signals; not your subtitle files.">
+          <Section
+            title="4. 版权归属与免责条款 / Copyright & User Responsibility"
+            en="SaikoSubStudio does not host, index, or distribute subtitles or media."
+          >
             <p>
-              本站的运行托管服务提供商可能记录维持站点可用所需的基础请求信息，例如时间、安全事件与基础访问统计等。用户的文件内容、属性名称或本地目录路径不会被上传或记入产品分析。
+              SaikoSubStudio 是面向个人及字幕协作者的纯本地编辑与预览工具，不提供任何影视作品、字幕库的在线托管、检索索引或分发服务。
+            </p>
+            <p>
+              使用者需自行确认所导入与导出的字幕、译文与参考媒体均具有合法访问与使用授权；因衍生编辑与传播产生的版权及合规责任由使用者自行承担。
             </p>
           </Section>
 
-          <Section title="版权与使用责任 / Copyright" en="You remain responsible for rights to materials you import and export.">
-            <p>
-              用户应知晓并确认：导入、编辑的本地字幕与媒体等文件已获合法使用授权。
-            </p>
-            <p>
-              SaikoSubStudio（本工具）是运行在本地设备的字幕工具，不提供字幕或其他内容资源的托管、索引或分发服务；编辑和产出内容的使用、传播及相关版权责任，由使用者自行确认并承担。
+          <Section
+            title="5. 开源组件与字体致谢 / Open Source & Typography"
+            en="Built with open standards and permissive libraries."
+          >
+            <p className="text-xs leading-6 text-[var(--ink-muted)]">
+              核心界面与运行依赖 React、Motion、Zustand、Lucide Icons、JSZip、libarchive.js；字体资产包含本地托管的{' '}
+              <span className="font-medium text-[var(--ink-body)]">Geist / Geist Mono</span> 与{' '}
+              <span className="font-medium text-[var(--ink-body)]">Noto Serif SC</span>。
             </p>
           </Section>
 
-          <p className="border-t border-[var(--v4-line)] pt-6 text-xs font-medium text-[var(--v4-text-faint)]">
-            最近更新：2026-07-26
-          </p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--rule-hair)] pt-5 text-xs text-[var(--ink-muted)]">
+            <span>条款最近修订：2026-11-29</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <a href="/guide" className="ui-action ui-action--secondary">
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                使用指南
+              </a>
+              <a href="/feedback" className="ui-action ui-action--secondary">
+                <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
+                提交反馈
+              </a>
+            </div>
+          </div>
         </div>
       </div>
     </main>

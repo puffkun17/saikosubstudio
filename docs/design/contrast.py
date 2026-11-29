@@ -15,19 +15,19 @@ def lum(h):
 def ratio(a, b):
     la, lb = sorted((lum(a), lum(b)), reverse=True); return (la+0.05)/(lb+0.05)
 
-L = dict(  # light / paper (default)
-    desk='#F5F1E9', sheet='#FCFAF5', raised='#FFFEFA', sunken='#EDE7DB',
-    ink_strong='#1C1A17', ink_body='#3A352E', ink_muted='#5F584E', ink_faint='#8A8276', ink_placeholder='#736B60',
-    rule_hair='#E2DACD', rule_strong='#C6BCA9', rule_control='#8C8375', rule_ledger='#1C1A17',
-    accent='#7A2233', accent_hover='#8C2B3D', accent_press='#651A29', accent_ink='#FFF8F1',
+L = dict(  # light / Alabaster Studio
+    desk='#F7F5F2', sheet='#FFFFFF', raised='#FFFFFF', sunken='#EFECE7',
+    ink_strong='#141210', ink_body='#2E2A26', ink_muted='#5C564F', ink_faint='#8A837A', ink_placeholder='#706960',
+    rule_hair='#E6E2DC', rule_strong='#D0C9BF', rule_control='#8C857B', rule_ledger='#141210',
+    accent='#8B1E32', accent_hover='#A1263D', accent_press='#701627', accent_ink='#FFF9F5',
     danger='#B0361C', warning='#8A5A0B', success='#2D6640', info='#2E5A84', focus='#2E5A84',
-    on_solid='#FFF8F1',
+    on_solid='#FFF9F5',
 )
-D = dict(  # theater (lights-off) + app html[data-theme=dark] (same warm near-black DNA)
-    desk='#121110', sheet='#1A1917', raised='#23211E', sunken='#0D0C0B',
-    ink_strong='#EEE8DC', ink_body='#D6CFC2', ink_muted='#A39B8E', ink_faint='#7A7368', ink_placeholder='#968E82',
-    rule_hair='#33302B', rule_strong='#4A4640', rule_control='#7A7368',
-    accent='#D06276', accent_hover='#DC7A8C', accent_press='#C85B6F', accent_ink='#170D0F', accent_text='#E59AAA',
+D = dict(  # theater (lights-off) + app html[data-theme=dark] (Cinema Obsidian)
+    desk='#0E0D0C', sheet='#161514', raised='#1F1D1B', sunken='#0A0908',
+    ink_strong='#F2EDE4', ink_body='#D8D2C8', ink_muted='#A69E92', ink_faint='#7A746B', ink_placeholder='#968F84',
+    rule_hair='#2C2926', rule_strong='#403C37', rule_control='#7A746B',
+    accent='#DF6B80', accent_hover='#EA8295', accent_press='#CF5C72', accent_ink='#150A0C', accent_text='#F0A3B2',
     danger='#EE7B5E', warning='#E0B05C', success='#7DBE8F', info='#86AEDB', focus='#86AEDB',
 )
 rows = []

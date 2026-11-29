@@ -64,7 +64,6 @@ function analyzeContentType(text: string): number {
   if (/^\[[^\]]+\]$/.test(text)) score += 50;
   if (/^【[^】]+】$/.test(text)) score += 50;
   if (/[♪♫♬♩🎵🎶]/.test(text)) score += 45;
-  if (/^\*[^*]*\*$/.test(text)) score += 40;
   if (/^《[^》]*》$/.test(text)) score += 35;
   if (/(研究中心|医院|学校|公司|大学|机构|中心|办公室|实验室)/.test(text)) score += 12;
   if (/(音效|背景音乐|音乐|声音|响声|铃声|脚步声)/.test(text)) score += 30;
@@ -99,7 +98,7 @@ function extractDialogueAndNotes(text: string): Extraction {
   if (score >= 20 && score < 40) {
     let dialogue = text;
     const notes: string[] = [];
-    const noteMatches = text.match(/\([^)]+\)|（[^）]+）|\[[^\]]+\]|【[^】]+】|♪[^♪]*♪|\*[^*]*\*/g) || [];
+    const noteMatches = text.match(/\([^)]+\)|（[^）]+）|\[[^\]]+\]|【[^】]+】|♪[^♪]*♪/g) || [];
     for (const note of noteMatches) {
       notes.push(note);
       dialogue = dialogue.replace(note, '').trim();
@@ -392,8 +391,8 @@ const createSourceRef = (row: PreprocessedRow): AlignmentSourceRef => ({
   text: row.sourceText || row.text,
 });
 
-const createSingleTrackRow = (row: PreprocessedRow, timingSource: 'primary' | 'secondary') => ({
-  ts: row.ts,
+const createSingleTrackRow = (row: PreprocessedRow, timingSource: 'primary' | 'secondary', offsetMs = 0) => ({
+  ts: timingSource === 'secondary' && offsetMs ? shiftRangeTs(row, offsetMs) : row.ts,
   text: row.text,
   type: 'dialogue',
   cueKind: row.cueKind,
@@ -1182,7 +1181,7 @@ export function alignSubtitlesIndustrial(
         mergedDialogues.push(createSingleTrackRow(zhDialogues[step.zhIdx], 'primary'));
       }
       if (!enSkipped && step.enIdx !== null) {
-        mergedDialogues.push(createSingleTrackRow(enDialogues[step.enIdx], 'secondary'));
+        mergedDialogues.push(createSingleTrackRow(enDialogues[step.enIdx], 'secondary', secondaryOffsetMs));
       }
       continue;
     }
@@ -1220,19 +1219,23 @@ export function alignSubtitlesIndustrial(
         // Aligned globally by sequence DP, but too far to merge (e.g. ad insertion on one track).
         // Separate as individual tracks to avoid mismatch.
         mergedDialogues.push(createSingleTrackRow(zh, 'primary'));
-        mergedDialogues.push(createSingleTrackRow(en, 'secondary'));
+        mergedDialogues.push(createSingleTrackRow(en, 'secondary', secondaryOffsetMs));
       }
     } else if (step.zhIdx !== null) {
       const zh = zhDialogues[step.zhIdx];
       mergedDialogues.push(createSingleTrackRow(zh, 'primary'));
     } else if (step.enIdx !== null) {
       const en = enDialogues[step.enIdx];
-      mergedDialogues.push(createSingleTrackRow(en, 'secondary'));
+      mergedDialogues.push(createSingleTrackRow(en, 'secondary', secondaryOffsetMs));
     }
   }
   
+  const shiftedEnNotes = secondaryOffsetMs
+    ? enNotes.map((note) => ({ ...note, ts: shiftRangeTs(note, secondaryOffsetMs) }))
+    : enNotes;
+
   const result = finalizeOutputRows(
-    [...mergedDialogues, ...zhNotes, ...enNotes, ...commProc]
+    [...mergedDialogues, ...zhNotes, ...shiftedEnNotes, ...commProc]
       .sort((a, b) => timeToMs(a.ts.split(" --> ")[0]) - timeToMs(b.ts.split(" --> ")[0]))
       .map((item) => {
         let type = item.type;

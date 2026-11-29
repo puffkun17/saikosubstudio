@@ -348,7 +348,7 @@ const isAsciiSquareWrappedCue = (cleanText: string): boolean => /^\[[\s\S]*\]$/.
 export function describeAuxiliaryReason(reason: string): string {
   switch (reason) {
     case 'ambient-sound':
-      return '括号内为明确音效事件，智能精简可剥离';
+      return '括号内为明确音效事件，「去音效」模式下可隐藏';
     case 'music-or-lyric':
       return '歌词/音乐标记';
     case 'screen-text':
@@ -453,6 +453,22 @@ export function classifyAuxiliaryCue(text: string): AuxiliaryCueClassification {
   return { category, confidence, action, reasons };
 }
 
+const FILM_CREDIT_SUFFIX_RE = /^.{2,24}\s+(?:联合)?(?:出品|发行|进口|译制|摄制|监制|总监制|制片人|总制片人|执行制片|导演作品|编剧|领衔主演|联合主演|特别出演|友情出演)$/;
+const FILM_CREDIT_ROLE_PREFIX_RE = /^(?:联合)?(?:出品方?|发行方?|进口方?|译制单位|联合摄制|导演|编剧|监制|制片人|总制片|领衔主演|联合主演|摄影指导|美术指导|动作指导|剪辑指导|原创配乐)\s*[:：\s]\s*\S{1,24}$/;
+const FILM_CREDIT_PRONOUN_GUARD_RE = /^(?:我|你|他|她|它|我们|你们|他们|她们|大家|谁|这里|那里|现在|刚才)/;
+
+/**
+ * Chinese theatrical / streaming opening & closing film-credit cards without fansub colons
+ * (e.g. "二十世纪影业 出品", "中国电影集团公司 进口", "大卫·弗兰科尔 导演作品").
+ */
+export function isFilmOpeningCreditCard(cleanText: string): boolean {
+  const t = (cleanText || '').trim();
+  if (!t || t.length > 36) return false;
+  if (isSentenceLikeDialogue(t) || /[。！？!?…]$/.test(t)) return false;
+  if (FILM_CREDIT_PRONOUN_GUARD_RE.test(t)) return false;
+  return FILM_CREDIT_SUFFIX_RE.test(t) || FILM_CREDIT_ROLE_PREFIX_RE.test(t);
+}
+
 export function classifySubtitleCue(
   text: string,
   context: { timingLine?: string; assStyle?: string } = {}
@@ -472,6 +488,15 @@ export function classifySubtitleCue(
 
   if (isSubtitleCreditText(rawText)) {
     return { kind: 'credit', confidence: 94, reasons: ['subtitle-credit'] };
+  }
+
+  if (/^《[^》]{1,36}》$/.test(cleanText) || isFilmOpeningCreditCard(cleanText)) {
+    return {
+      kind: 'screen_text',
+      confidence: 86,
+      reasons: ['title-card-pattern'],
+      placement: 'top',
+    };
   }
 
   const auxiliary = classifyAuxiliaryCue(rawText);

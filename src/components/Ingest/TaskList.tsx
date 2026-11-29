@@ -20,6 +20,7 @@ import { useWorkflowChrome, WorkflowContinueInFlow } from '@/components/Global/W
 import { getSubtitleTermHint } from '@/utils/subtitleTerminology';
 import { getClientBatchIssue, getClientFileIssue } from '@/utils/importSafety';
 import { AssStylePreview } from '@/components/Ingest/AssStylePreview';
+import { AlignmentModeShowcase } from '@/components/Ingest/AlignmentModeShowcase';
 
 
 const isChineseFamilyLang = (lang?: string | null, name?: string | null): boolean => {
@@ -104,6 +105,8 @@ export const TaskList: React.FC = () => {
     setTmdbManualOpen,
     isOfficialSubtitle,
     setStatusNotice,
+    tmdbData,
+    tmdbBackdrop,
   } = useStudioStore(useShallow((state) => ({
     tasks: state.tasks,
     selectedTaskId: state.selectedTaskId,
@@ -128,6 +131,8 @@ export const TaskList: React.FC = () => {
     setTmdbManualOpen: state.setTmdbManualOpen,
     isOfficialSubtitle: state.isOfficialSubtitle,
     setStatusNotice: state.setStatusNotice,
+    tmdbData: state.tmdbData,
+    tmdbBackdrop: state.tmdbBackdrop,
   })));
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -513,10 +518,10 @@ export const TaskList: React.FC = () => {
               className="ui-action ui-action--quiet"
               onClick={() => { setPendingDeleteId(null); setPendingCancelUpload(true); }}
               title="取消导入并返回上传入口"
+              aria-label="取消导入并返回上传入口"
             >
               <RotateCcw className="h-4 w-4" />
               <span className="hidden sm:inline">取消导入</span>
-              <span className="sm:hidden">取消</span>
             </button>
             <button
               type="button"
@@ -535,10 +540,11 @@ export const TaskList: React.FC = () => {
               onClick={() => fileInputRef.current?.click()}
             >
               <Plus className="h-4 w-4" />
-              继续添加
+              <span className="hidden sm:inline">继续添加</span>
+              <span className="sm:hidden">添加</span>
             </button>
             <span data-testid="ingest-primary-cta" className="inline-flex">
-              <WorkflowContinueInFlow className="min-w-[8.5rem] justify-center" />
+              <WorkflowContinueInFlow className="sm:min-w-[8.5rem] justify-center" />
             </span>
           </div>
         </div>
@@ -839,43 +845,18 @@ export const TaskList: React.FC = () => {
             </p>
           )}
 
-          {/* 对齐方式：紧挨字幕序列，全宽双栏说明 */}
+          {/* 双轨体检：本机即时预检 + TMDB 匹配台词预览 + 可逆策略开关 */}
           {!activeTask.isBilingualSingle && !isSingleLanguage && (
-            <div className="ds-section">
-              <div className="flex items-center gap-1.5">
-                <h4 className="ds-head">对齐方式</h4>
-                <InfoHint label="对齐方式说明">
-                  智能：按时间就近配对，孤立行多时自动改用精校。精校：完整对齐搜索，处理插入、删减与断句不一致，耗时更长。仅在两条分轨时生效。
-                </InfoHint>
-              </div>
-              <div className="align-choice grid gap-[var(--ds-gap-item)] sm:grid-cols-2" role="radiogroup" aria-label="对齐方式">
-                {([
-                  { id: 'standard', label: '智能', hint: '快速配对，异常自动切精校' },
-                  { id: 'industrial', label: '精校', hint: '全局搜寻，适合偏移或断句差异' },
-                ] as const).map((option) => {
-                  const active = alignmentMode === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => setAlignmentMode(option.id)}
-                      className="align-choice__item v4-focus-ring"
-                    >
-                      <span className="inline-flex items-center gap-2 ds-body font-semibold">
-                        <span
-                          className={`h-2 w-2 rounded-full transition-colors ${active ? 'bg-[var(--accent)]' : 'bg-[var(--rule-strong)]'}`}
-                          aria-hidden="true"
-                        />
-                        {option.label}
-                      </span>
-                      <span className="ds-meta">{option.hint}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <AlignmentModeShowcase
+              mode={alignmentMode}
+              onModeChange={setAlignmentMode}
+              zhFile={activeTask.zh ?? null}
+              enFile={activeTask.en ?? null}
+              zhCount={zhCount}
+              enCount={getSubTitleCount(activeTask.en)}
+              tmdbData={tmdbData}
+              tmdbBackdrop={tmdbBackdrop}
+            />
           )}
 
           {/* Configuration & Process Dock — sticky when ASS style decision is present */}

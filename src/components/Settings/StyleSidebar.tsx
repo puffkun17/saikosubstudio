@@ -13,8 +13,9 @@ import { InfoHint } from '@/components/ui/InfoHint';
 import { ColorSampler } from '@/components/Settings/ColorSampler';
 import { resolveEffectiveStyle } from '@/utils/previewStyle';
 import { EXPORT_PRESETS } from '@/utils/exportPresets';
+import { CINEMA_DEMO_SCENES, CINEMA_SUBTITLE_PALETTES, paletteToStylePatch } from '@/core/cinemaPresets';
 
-const PRESET_COLORS = ['#FFFFFF', '#E0E0E0', '#B0B0B0', '#9CAFB8', '#A8B7A3', '#B9A7B5', '#C0A89A', '#7F8C8D', '#000000'];
+const PRESET_COLORS = ['#FFFFFF', '#F7D98C', '#F4F1EA', '#9CC8F5', '#F2B8B5', '#FFF8F1', '#E0E0E0', '#B0B0B0', '#000000'];
 
 const FONT_FAMILIES_ZH = [
   { value: 'system-ui, "PingFang SC", "Noto Sans SC", sans-serif', label: '系统 / 苹方' },
@@ -344,6 +345,44 @@ export const StyleSidebar: React.FC<{ tone?: StyleSidebarTone; embedded?: boolea
         </SettingSection>
 
         <SettingSection title="颜色" icon={<Pipette className="h-4 w-4 text-[var(--v4-accent-strong)]" aria-hidden="true" />}>
+          {/* 首页影院示例同款内置配色方案，一键同步到放映厅与导出 */}
+          <div className="flex flex-col gap-1.5" data-testid="cinema-palette-strip">
+            <span className="text-xs font-medium text-[var(--v4-text-muted)]">内置影院配色案例</span>
+            <div className="grid grid-cols-3 gap-1.5">
+              {CINEMA_SUBTITLE_PALETTES.map((palette, idx) => {
+                const isPaletteActive =
+                  customStyle.zhColor.toUpperCase() === palette.zhColor.toUpperCase()
+                  && customStyle.enColor.toUpperCase() === palette.enColor.toUpperCase();
+                return (
+                  <button
+                    key={palette.id}
+                    type="button"
+                    onClick={() => commitStyle(paletteToStylePatch(palette))}
+                    data-cinema-palette={palette.id}
+                    aria-pressed={isPaletteActive}
+                    className={`v4-focus-ring flex flex-col items-center justify-between gap-1 rounded-[var(--pt-radius-md)] border px-2 py-2 text-center transition-colors cursor-pointer ${
+                      isPaletteActive
+                        ? 'border-[var(--accent)] ring-1 ring-[var(--accent-line)]'
+                        : 'border-[var(--rule-hair)] hover:border-[var(--rule-strong)]'
+                    }`}
+                    style={{ backgroundImage: CINEMA_DEMO_SCENES[idx]?.background }}
+                    title={`${palette.name}：${palette.tagline}`}
+                  >
+                    <span className="text-[11px] font-bold leading-tight" style={{ color: palette.zhColor, textShadow: '0 1px 3px rgba(0,0,0,0.85)' }}>
+                      主字幕
+                    </span>
+                    <span className="font-mono text-[9.5px] leading-none" style={{ color: palette.enColor, textShadow: '0 1px 3px rgba(0,0,0,0.85)' }}>
+                      Subtitle
+                    </span>
+                    <span className="mt-0.5 text-[10px] font-medium text-white/80">
+                      {palette.name}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <ColorPicker
             label="主字幕文字"
             value={customStyle.zhColor}

@@ -388,8 +388,18 @@ export const SequenceList: React.FC<SequenceListProps> = ({ timelineDurationMs, 
                 && rowIndex === (activeArrayIndexes.size ? Math.max(...Array.from(activeArrayIndexes)) : -1)
                 && !listController?.checkedReviewIds.has(activeReview.id),
               );
-              const isSweep = highlightIndex === rowIndex && highlightNonce > 0;
               const inActiveGroup = activeArrayIndexes.has(rowIndex);
+              const inActiveReviewGroup = Boolean(
+                inActiveGroup
+                && activeReview
+                && !listController?.checkedReviewIds.has(activeReview.id),
+              );
+              const groupBorderClass = inActiveReviewGroup
+                ? activeReview?.severity === 'watch'
+                  ? 'border-l-[3px] border-l-[var(--state-warning)]'
+                  : 'border-l-[3px] border-l-[var(--wb-cat-review)]'
+                : '';
+              const isSweep = highlightIndex === rowIndex && highlightNonce > 0;
               const enText = splitCueLines(sub.text).secondary;
               const isLyric = sub.type === 'lyrics' || sub.cueKind === 'lyrics' || isLyricText(sub.text);
               const isCredit = !isLyric && (
@@ -451,7 +461,7 @@ export const SequenceList: React.FC<SequenceListProps> = ({ timelineDurationMs, 
                 ${isDimmed ? 'dim' : ''}
                 ${isPassedMark ? 'done' : ''}
                 ${isSweep && !reduceMotion ? 'sweep' : ''}
-                ${inActiveGroup && showInline ? 'border-l-[3px] border-l-[var(--wb-cat-review)]' : ''}
+                ${groupBorderClass}
                 ${sub.index > 30 ? 'timeline-row-deferred' : ''}`;
 
               return (
@@ -628,7 +638,12 @@ export const SequenceList: React.FC<SequenceListProps> = ({ timelineDurationMs, 
                     onMarkReviewed={() => listController.onMarkReviewed(activeReview.id)}
                     onConfirmCategory={(kind) => listController.onConfirmCategory(activeReview, kind)}
                     onIgnore={() => listController.onIgnore(activeReview.id)}
-                    onEdit={() => beginEditing(sub)}
+                    onEdit={() => {
+                      const targetRow = activeArrayIndexes.has(previewIndex) && processedSubs?.[previewIndex]
+                        ? processedSubs[previewIndex]
+                        : sub;
+                      beginEditing(targetRow);
+                    }}
                   />
                 ) : null}
                 {listController?.focus === 'screen' && inActiveGroup && listController.activeItem?.id === `screen-${sub.index}` ? (
