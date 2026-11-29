@@ -71,7 +71,7 @@ These assets keep Theater preview usable even without TMDB data.
 
 ## Version
 
-Current app version: `v5.0.0-beta.1`.
+Current app version: `v6.0.0`.
 
 - Design system: [`DESIGN.md`](DESIGN.md) (Paper Ledger tokens in `src/styles/paper-tokens.css`)
 - Ridgeline (cream / forest / orange) design docs: [`docs/design-archive/`](docs/design-archive/)
