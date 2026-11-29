@@ -10,14 +10,15 @@ import { TimelineControls } from '@/components/Workbench/TimelineControls';
 import { StyleSidebar } from '@/components/Settings/StyleSidebar';
 import { ExportPanel } from '@/hooks/useExport';
 import { resolvePreviewStyle } from '@/utils/previewStyle';
+import { EXPORT_PRESETS } from '@/utils/exportPresets';
 import { isHiddenByPolicy } from '@/core/lineKinds';
 import { SPECIAL_LABEL, specialIndices, pagerOrdinal, stepSpecial, slideIndexFor, type SpecialKind } from '@/core/specialLines';
-import { CINEMA_DEMO_SCENES, normalizeCinemaSceneId } from '@/core/cinemaPresets';
+import { CINEMA_DEMO_SCENES, CINEMA_SUBTITLE_PALETTES, normalizeCinemaSceneId, paletteToStylePatch, type CinemaSubtitlePalette } from '@/core/cinemaPresets';
 import { OverlayPortal } from '@/components/Global/OverlayPortal';
-import { ChevronLeft, SlidersHorizontal, SquareArrowRightExit, X } from 'lucide-react';
+import { ChevronLeft, Palette, SlidersHorizontal, SquareArrowRightExit, X } from 'lucide-react';
 import { SubtitleDataSlot, BackdropSlot, StyleSettings } from '@/types/subtitleTypes';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { EASE_IN, EASE_OUT, MOTION_S } from '@/core/motion';
+import { EASE_IN, EASE_OUT, MOTION_S, springNoBounce } from '@/core/motion';
 
 /**
  * 只有这个小组件按帧订阅播放时钟——
@@ -51,6 +52,7 @@ export const TheaterStep: React.FC = () => {
     isSettingsOpen,
     setIsSettingsOpen,
     customStyle,
+    setCustomStyle,
     sceneBackground,
     setSceneBackground,
     tmdbBackdrop,
@@ -68,6 +70,7 @@ export const TheaterStep: React.FC = () => {
     hdrEnabled,
     hdrLevel,
     styleOverrides,
+    setStyleOverrides,
   } = useStudioStore(useShallow((state) => ({
     processedSubs: state.processedSubs,
     previewIndex: state.previewIndex,
@@ -75,6 +78,7 @@ export const TheaterStep: React.FC = () => {
     isSettingsOpen: state.isSettingsOpen,
     setIsSettingsOpen: state.setIsSettingsOpen,
     customStyle: state.customStyle,
+    setCustomStyle: state.setCustomStyle,
     sceneBackground: state.sceneBackground,
     setSceneBackground: state.setSceneBackground,
     tmdbBackdrop: state.tmdbBackdrop,
@@ -92,6 +96,7 @@ export const TheaterStep: React.FC = () => {
     hdrEnabled: state.hdrEnabled,
     hdrLevel: state.hdrLevel,
     styleOverrides: state.styleOverrides,
+    setStyleOverrides: state.setStyleOverrides,
   })));
   // Preview == export: render with the chosen ASS preset, and dim fills like the HDR copy when it is on.
   const previewStyle = React.useMemo(
@@ -202,6 +207,31 @@ export const TheaterStep: React.FC = () => {
       setSceneBackground(normalized);
     }
   }, [sceneBackground, setSceneBackground]);
+
+  // If entering Theater on a single-line opening title card (index 0), jump once to the first real bilingual row.
+  const didAutoFocusBilingualRef = React.useRef(false);
+  useEffect(() => {
+    if (didAutoFocusBilingualRef.current || !processedSubs?.length) return;
+    didAutoFocusBilingualRef.current = true;
+    const state = useStudioStore.getState();
+    const cur = processedSubs[state.previewIndex];
+    if (state.previewIndex === 0 && cur && !cur.text.includes('\n')) {
+      const bilingualIdx = processedSubs.findIndex((row) => row.type === 'merged' && row.text.includes('\n'));
+      if (bilingualIdx > 0) {
+        setPreviewIndex(bilingualIdx);
+        setJumpLineVal(String(bilingualIdx + 1));
+      }
+    }
+  }, [processedSubs, setPreviewIndex, setJumpLineVal]);
+
+  const applyRecommendedPalette = React.useCallback((palette: CinemaSubtitlePalette) => {
+    const patch = paletteToStylePatch(palette);
+    if (EXPORT_PRESETS[exportPresetId]?.style) {
+      setStyleOverrides(patch);
+    } else {
+      setCustomStyle({ ...customStyle, ...patch });
+    }
+  }, [exportPresetId, setStyleOverrides, setCustomStyle, customStyle]);
 
   useEffect(() => {
     if (!dock) return;
@@ -316,9 +346,73 @@ export const TheaterStep: React.FC = () => {
         >
         {/* L0 舞台：隔离内部 z，避免电视框压过样式面板 */}
         <div
-          className={`relative z-[var(--z-theater-stage)] isolate flex min-w-0 flex-1 flex-col items-center justify-center gap-3 p-3 md:p-5 xl:p-6${specialFocus ? ' theater-stage--focus' : ''}`}
+          className={`relative z-[var(--z-theater-stage)] isolate flex min-w-0 flex-1 flex-col items-center justify-center gap-2.5 p-3 md:p-5 xl:p-6${specialFocus ? ' theater-stage--focus' : ''}`}
           data-special-focus={specialKind ?? undefined}
         >
+          {/* 推荐字幕模板条：置于仿真电视屏幕上方，一键套用并直接映射导出配色 */}
+          {!isLightsOff && (
+            <div
+              className="flex w-full max-w-[1080px] shrink-0 items-center justify-between gap-2 rounded-[var(--pt-radius-lg)] border border-[var(--rule-hair)] bg-[var(--paper-sheet)] px-2.5 py-1.5 shadow-[var(--studio-elev-card)]"
+              data-testid="theater-recommended-styles"
+            >
+              <span className="inline-flex shrink-0 items-center gap-1.5 px-1 text-xs font-semibold text-[var(--ink-muted)]">
+                <Palette className="h-3.5 w-3.5 text-[var(--accent-text)]" aria-hidden="true" />
+                <span className="hidden sm:inline">推荐样式</span>
+              </span>
+
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto scrollbar-none">
+                {CINEMA_SUBTITLE_PALETTES.map((palette) => {
+                  const isActive =
+                    previewStyle.zhColor.toUpperCase() === palette.zhColor.toUpperCase()
+                    && previewStyle.enColor.toUpperCase() === palette.enColor.toUpperCase();
+                  return (
+                    <button
+                      key={palette.id}
+                      type="button"
+                      onClick={() => applyRecommendedPalette(palette)}
+                      data-theater-preset={palette.id}
+                      aria-pressed={isActive}
+                      title={`${palette.name} · ${palette.tagline}`}
+                      className={`v4-focus-ring relative flex shrink-0 cursor-pointer items-center gap-2 rounded-[var(--pt-radius-md)] border px-2 py-1 text-left transition-colors ${
+                        isActive
+                          ? 'border-[var(--accent-line)] bg-[var(--accent-soft)] text-[var(--ink-strong)]'
+                          : 'border-[var(--rule-hair)] bg-[var(--paper-sunken)] text-[var(--ink-body)] hover:border-[var(--rule-strong)] hover:bg-[var(--paper-raised)]'
+                      }`}
+                    >
+                      <span
+                        className="flex h-6 w-9 shrink-0 flex-col items-center justify-center rounded-[4px] border border-white/15 leading-none"
+                        style={{ backgroundImage: palette.previewBg }}
+                        aria-hidden="true"
+                      >
+                        <span className="text-[9px] font-bold" style={{ color: palette.zhColor }}>中</span>
+                        <span className="text-[6.5px] font-medium" style={{ color: palette.enColor }}>En</span>
+                      </span>
+                      <span className="whitespace-nowrap text-xs font-semibold">{palette.name}</span>
+                      {isActive && (
+                        <motion.span
+                          layoutId={reduce ? undefined : 'theater-rec-style'}
+                          transition={reduce ? { duration: 0 } : springNoBounce(MOTION_S.fast)}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-[var(--accent)]"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {dock !== 'style' && (
+                <button
+                  type="button"
+                  onClick={() => toggleDock('style')}
+                  className="ui-action ui-action--quiet shrink-0 !h-7 !px-2 text-xs"
+                >
+                  更多微调
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="flex-1 w-full min-h-0 flex items-center justify-center">
             <SimulatorBoundary>
               <SimulatorWithClock
