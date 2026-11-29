@@ -13,7 +13,7 @@ import { InfoHint } from '@/components/ui/InfoHint';
 import { ColorSampler } from '@/components/Settings/ColorSampler';
 import { resolveEffectiveStyle } from '@/utils/previewStyle';
 import { EXPORT_PRESETS } from '@/utils/exportPresets';
-import { CINEMA_DEMO_SCENES, CINEMA_SUBTITLE_PALETTES, paletteToStylePatch } from '@/core/cinemaPresets';
+import { CINEMA_SUBTITLE_PALETTES, paletteToStylePatch } from '@/core/cinemaPresets';
 
 const PRESET_COLORS = ['#FFFFFF', '#F7D98C', '#F4F1EA', '#9CC8F5', '#F2B8B5', '#FFF8F1', '#E0E0E0', '#B0B0B0', '#000000'];
 
@@ -261,8 +261,8 @@ export const StyleSidebar: React.FC<{ tone?: StyleSidebarTone; embedded?: boolea
       data-paper={tone === 'theater' ? undefined : 'sheet'}
       className={
         tone === 'theater'
-          ? `theater-style-drawer flex h-full w-full flex-col overflow-y-auto text-left text-[var(--v4-text)] scrollbar-thin ${embedded ? 'p-[var(--ds-pad-card)]' : 'p-[var(--ds-pad-card)]'}`
-          : `flex h-full w-full flex-col overflow-y-auto text-left text-[var(--v4-text)] scrollbar-thin ${embedded ? 'p-[var(--ds-pad-card)]' : 'bg-[var(--paper-desk)] p-[var(--ds-pad-card)]'}`
+          ? `theater-style-drawer flex w-full flex-col text-left text-[var(--v4-text)] ${embedded ? 'p-[var(--ds-pad-card)]' : 'h-full overflow-y-auto p-[var(--ds-pad-card)] scrollbar-thin'}`
+          : `flex w-full flex-col text-left text-[var(--v4-text)] ${embedded ? 'p-[var(--ds-pad-card)]' : 'h-full overflow-y-auto bg-[var(--paper-desk)] p-[var(--ds-pad-card)] scrollbar-thin'}`
       }
     >
       <StyleLibrary />
@@ -349,7 +349,7 @@ export const StyleSidebar: React.FC<{ tone?: StyleSidebarTone; embedded?: boolea
           <div className="flex flex-col gap-1.5" data-testid="cinema-palette-strip">
             <span className="text-xs font-medium text-[var(--v4-text-muted)]">内置影院配色案例</span>
             <div className="grid grid-cols-3 gap-1.5">
-              {CINEMA_SUBTITLE_PALETTES.map((palette, idx) => {
+              {CINEMA_SUBTITLE_PALETTES.slice(0, 3).map((palette) => {
                 const isPaletteActive =
                   customStyle.zhColor.toUpperCase() === palette.zhColor.toUpperCase()
                   && customStyle.enColor.toUpperCase() === palette.enColor.toUpperCase();
@@ -365,7 +365,7 @@ export const StyleSidebar: React.FC<{ tone?: StyleSidebarTone; embedded?: boolea
                         ? 'border-[var(--accent)] ring-1 ring-[var(--accent-line)]'
                         : 'border-[var(--rule-hair)] hover:border-[var(--rule-strong)]'
                     }`}
-                    style={{ backgroundImage: CINEMA_DEMO_SCENES[idx]?.background }}
+                    style={{ backgroundImage: palette.previewBg }}
                     title={`${palette.name}：${palette.tagline}`}
                   >
                     <span className="text-[11px] font-bold leading-tight" style={{ color: palette.zhColor, textShadow: '0 1px 3px rgba(0,0,0,0.85)' }}>

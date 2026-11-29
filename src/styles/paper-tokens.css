@@ -1,102 +1,88 @@
 /*
- * SaikoSubStudio · paper-tokens（纸面账本语义层）
- * 规范见根目录 DESIGN.md；对比度由 docs/design/contrast.py 计算（改值必须重跑）。
- * 旧 --v4-* / --v5-* 在 globals.css 里别名到这里（见 docs/design/token-mapping.md），组件用法不变。
- *
- * 命名：
- *   颜色  --paper-* 纸面 · --ink-* 墨 · --rule-* 线 · --accent-* 唯一强调（酒红）
- *         --state-* 语义状态 · --focus-* 焦点
- *   刻度  --pt-* 前缀（radius / space / font / size / weight / leading / elev），
- *         避免与 globals.css 现有 --radius-* / --space-* / --type-* 及 Tailwind @theme --font-* 撞名。
- *   动效  --motion-*
- * 作用域：:root / [data-theme="light"] = 纸面（默认，浅色；顶栏/底栏托盘也直接用它，底色取 --paper-sunken）；
- *         [data-theme="dark"] = 全站深色（暖近黑剧场 DNA，不是冷蓝灰，也不是反相）；
- *         [data-paper="theater"] = 关灯放映局部深色（必须仍赢过主题，组件内局部属性优先）；
- *         [data-paper="sheet"] = 在深色表面里回到浅色纸面（例如关灯时的样式抽屉）。
- * 不使用绿色作为品牌色或大面积底色；绿色只剩 --state-success，且只用于小面积状态指示。
- * 全站主题由 html[data-theme] + localStorage nexus_site_theme 控制；首次无存档时可读系统偏好作默认。
+ * SaikoSubStudio · Studio Design Tokens
+ * Precision Silver (Light) / Obsidian Screening Room (Dark & Lights-Off Theater)
+ * WCAG AA verified via docs/design/contrast.py.
  */
 
 :root,
 [data-paper="sheet"] {
-  /* ── 工作室亮面：Alabaster Studio ──────────────────────── */
-  --paper-desk: #f7f5f2;    /* 工作区底 */
-  --paper-sheet: #ffffff;   /* 主面板、账本卡 */
-  --paper-raised: #ffffff;  /* 输入框、弹层、次按钮 */
-  --paper-sunken: #efece7;  /* 托盘、表头、hover 行、skeleton */
+  /* ── Studio Surfaces: Precision Silver & Crisp Card White ─ */
+  --paper-desk: #f2f4f8;    /* main studio canvas */
+  --paper-sheet: #ffffff;   /* cards, panels, ledger */
+  --paper-raised: #ffffff;  /* elevated controls, inputs, popovers */
+  --paper-sunken: #e9edf3;  /* top/bottom chrome bands, header wells, hover */
 
-  /* ── 墨：高对比中性深墨 + 元数据中墨 ────────────────────── */
-  --ink-strong: #141210;      /* 标题、字幕正文、关键数值 */
-  --ink-body: #2e2a26;        /* 说明文案 */
-  --ink-muted: #5c564f;       /* 副文案、元数据、时间码 */
-  --ink-placeholder: #706960; /* 输入占位，≥4.5:1 */
-  --ink-faint: #8a837a;       /* 仅图标、禁用文字、刻度；不承载必读信息 */
+  /* ── Ink: Deep Slate Hierarchy ──────────────────────────── */
+  --ink-strong: #0f141c;      /* headings, primary subtitles */
+  --ink-body: #2a3342;        /* body copy */
+  --ink-muted: #525e71;       /* metadata, timestamps, hints */
+  --ink-placeholder: #626e80; /* input placeholder >= 4.5:1 */
+  --ink-faint: #768295;       /* subtle glyphs, disabled labels */
 
-  /* ── 线 ───────────────────────────────────────────────── */
-  --rule-hair: #e6e2dc;    /* 行间发丝线、面板内分隔 */
-  --rule-strong: #d0c9bf;  /* 面板外框、分组线 */
-  --rule-control: #8c857b; /* 控件边界（输入、次按钮），≥3:1 */
+  /* ── Hairlines & Controls ───────────────────────────────── */
+  --rule-hair: #e0e5ee;    /* subtle card borders, dividers */
+  --rule-strong: #c5cdd9;  /* prominent frame borders */
+  --rule-control: #798598; /* control borders >= 3:1 */
   --rule-ledger: var(--ink-strong);
 
-  /* ── 唯一强调：影院酒红 Cinema Burgundy ────────────────── */
-  --accent: #8b1e32;
-  --accent-hover: #a1263d;
-  --accent-press: #701627;
-  --accent-ink: #fff9f5;  /* 强调底上的字 */
-  --accent-text: var(--accent);
-  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
-  --accent-line: color-mix(in srgb, var(--accent) 45%, transparent);
+  /* ── Brand Accent: Cinema Crimson ───────────────────────── */
+  --accent: #c42042;
+  --accent-hover: #d6284c;
+  --accent-press: #a11835;
+  --accent-ink: #ffffff;
+  --accent-text: #b31939;
+  --accent-soft: color-mix(in srgb, var(--accent) 9%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 42%, transparent);
 
-  /* ── 语义状态：与酒红分家，只表达状态 ─────────────────── */
-  --state-danger: #b0361c;
-  --state-warning: #8a5a0b;
-  --state-success: #2d6640;
-  --state-info: #2e5a84;
+  /* ── Semantic States ────────────────────────────────────── */
+  --state-danger: #c62e24;
+  --state-warning: #965206;
+  --state-success: #1e6b47;
+  --state-info: #1c5c99;
   --state-danger-soft: color-mix(in srgb, var(--state-danger) 10%, transparent);
   --state-warning-soft: color-mix(in srgb, var(--state-warning) 10%, transparent);
   --state-success-soft: color-mix(in srgb, var(--state-success) 10%, transparent);
   --state-info-soft: color-mix(in srgb, var(--state-info) 10%, transparent);
-  --state-on-solid: #fff9f5;
+  --state-on-solid: #ffffff;
 
-  /* ── 焦点：只在 :focus-visible 出现 ───────────────────── */
-  --focus-ring: #2e5a84;
+  /* ── Focus Ring ─────────────────────────────────────────── */
+  --focus-ring: #2563eb;
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
 
-  /* 选区 / 光标 / 滚动条 */
+  /* Selection / Caret / Scrollbar */
   --selection-bg: color-mix(in srgb, var(--accent) 18%, transparent);
   --scrollbar-thumb: var(--rule-strong);
   --scrollbar-track: transparent;
   --skeleton: var(--paper-sunken);
 
-  /* ── 字体（均已自托管或系统自带，CSP font-src 'self' 不变） ── */
+  /* ── Typography ─────────────────────────────────────────── */
   --pt-font-ui: "Geist Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei",
     "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
   --pt-font-mono: "Geist Mono", "SFMono-Regular", "Cascadia Mono", ui-monospace, monospace, "PingFang SC",
     "Microsoft YaHei";
-  --pt-font-title: "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif; /* 仅片名 */
+  --pt-font-title: "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
 
-  /* 字号：8 档，px 写在注释里，值用 rem 以跟随 --site-scale */
-  --pt-size-micro: 0.75rem;   /* 12 徽标/语言牌，最小 */
-  --pt-size-meta: 0.8125rem;  /* 13 元数据、时间码、提示 */
-  --pt-size-dense: 0.875rem;  /* 14 账本行、紧凑控件 */
-  --pt-size-control: 0.9375rem; /* 15 按钮、输入 */
-  --pt-size-body: 1rem;       /* 16 正文、字幕预览 */
-  --pt-size-title: 1.125rem;  /* 18 面板标题 */
-  --pt-size-page: 1.25rem;    /* 20 页标题/片名 */
-  --pt-size-display: 1.5rem;  /* 24 空态大标题，上限 */
+  --pt-size-micro: 0.75rem;
+  --pt-size-meta: 0.8125rem;
+  --pt-size-dense: 0.875rem;
+  --pt-size-control: 0.9375rem;
+  --pt-size-body: 1rem;
+  --pt-size-title: 1.125rem;
+  --pt-size-page: 1.25rem;
+  --pt-size-display: 1.5rem;
 
   --pt-weight-regular: 400;
   --pt-weight-medium: 500;
-  --pt-weight-strong: 600; /* 上限；不用 700（CJK 回退字体会伪粗） */
+  --pt-weight-strong: 600;
 
-  --pt-leading-tight: 1.25;  /* 标题、单行控件 */
-  --pt-leading-ui: 1.45;     /* 英文/混排 UI 文本 */
-  --pt-leading-cjk: 1.6;     /* 中文段落、双语字幕行 */
-  --pt-tracking-title: -0.01em;
-  --pt-tracking-caps: 0.04em; /* 仅英文小型大写标签 */
+  --pt-leading-tight: 1.25;
+  --pt-leading-ui: 1.45;
+  --pt-leading-cjk: 1.6;
+  --pt-tracking-title: -0.015em;
+  --pt-tracking-caps: 0.04em;
 
-  /* ── 间距：4 基准 ─────────────────────────────────────── */
+  /* ── Spacing ────────────────────────────────────────────── */
   --pt-space-1: 4px;
   --pt-space-2: 8px;
   --pt-space-3: 12px;
@@ -104,49 +90,42 @@
   --pt-space-5: 24px;
   --pt-space-6: 32px;
   --pt-space-7: 48px;
-  --pt-row-y: 8px;     /* 账本行上下内边距 */
+  --pt-row-y: 8px;
   --pt-row-x: 12px;
 
-  /* 控件尺寸 */
   --pt-control-h: 36px;
   --pt-control-h-sm: 32px;
   --pt-control-h-xs: 28px;
   --pt-hit-min: 32px;
 
-  /* ── 圆角：为工具软化，但不圆成胶囊 ──────────────────── */
-  --pt-radius-xs: 2px;   /* 数据标记、刻度 */
-  --pt-radius-sm: 4px;   /* chip、语言牌、行内标签 */
-  --pt-radius-md: 6px;   /* 按钮、输入、选择器 */
-  --pt-radius-lg: 8px;   /* 面板、菜单、toast */
-  --pt-radius-xl: 12px;  /* 对话框、大抽屉（上限） */
-  --pt-radius-pill: 999px; /* 只用于开关轨道与进度点 */
+  /* ── Modern Studio Radii & Elevation ────────────────────── */
+  --pt-radius-xs: 3px;
+  --pt-radius-sm: 6px;
+  --pt-radius-md: 8px;
+  --pt-radius-lg: 12px;
+  --pt-radius-xl: 16px;
+  --pt-radius-pill: 999px;
 
-  /* ── 工作室卡片层级与柔和影院投影 ───────────────────────── */
-  --studio-radius-card: 12px;
+  --studio-radius-card: 14px;
   --studio-radius-control: 8px;
-  --studio-elev-card: 0 1px 2px color-mix(in srgb, var(--ink-strong) 4%, transparent),
-    0 10px 26px -12px color-mix(in srgb, var(--ink-strong) 9%, transparent);
-  --studio-elev-hover: 0 4px 12px -2px color-mix(in srgb, var(--ink-strong) 7%, transparent),
-    0 14px 32px -12px color-mix(in srgb, var(--ink-strong) 12%, transparent);
+  --studio-elev-card: 0 1px 2px rgb(15 20 28 / 0.04), 0 8px 24px -10px rgb(15 20 28 / 0.08);
+  --studio-elev-hover: 0 4px 12px rgb(15 20 28 / 0.06), 0 14px 32px -12px rgb(15 20 28 / 0.12);
   --pt-elev-none: none;
-  --pt-elev-float: 0 6px 20px color-mix(in srgb, var(--ink-strong) 12%, transparent),
-    0 1px 2px color-mix(in srgb, var(--ink-strong) 8%, transparent); /* 菜单、popover、toast */
-  --pt-elev-modal: 0 16px 40px color-mix(in srgb, var(--ink-strong) 16%, transparent); /* 对话框 */
-  --pt-scrim: color-mix(in srgb, var(--ink-strong) 40%, transparent);
+  --pt-elev-float: 0 8px 24px rgb(15 20 28 / 0.12), 0 2px 6px rgb(15 20 28 / 0.06);
+  --pt-elev-modal: 0 20px 48px rgb(15 20 28 / 0.18);
+  --pt-scrim: rgb(15 20 28 / 0.42);
 
-  /* ── 动效：Operate 模式，150–250ms ───────────────────── */
-  --motion-fast: 150ms;  /* hover、按下、颜色 */
-  --motion-base: 200ms;  /* 展开、切换、选中移动 */
-  --motion-slow: 250ms;  /* 抽屉、对话框进入（上限） */
-  --motion-exit: 150ms;  /* 退出永远比进入快 */
+  /* ── Motion ─────────────────────────────────────────────── */
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --motion-slow: 250ms;
+  --motion-exit: 150ms;
   --motion-ease-out: cubic-bezier(0.2, 0, 0, 1);
   --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
   --motion-ease-standard: cubic-bezier(0.2, 0, 0.2, 1);
-  --motion-move: 1; /* 位移倍率；减少动效时为 0，组件用 calc(var(--motion-move) * Npx) */
+  --motion-move: 1;
 }
 
-/* 派生色在每个局部表面重新计算（否则 color-mix 只在 :root 解析一次）。
-   theater 下面若显式给值，以它们为准（同优先级，后写的赢）。 */
 [data-paper] {
   --state-danger-soft: color-mix(in srgb, var(--state-danger) 10%, transparent);
   --state-warning-soft: color-mix(in srgb, var(--state-warning) 10%, transparent);
@@ -159,85 +138,47 @@
   --scrollbar-thumb: var(--rule-strong);
 }
 
-/* 全站深色主题：Cinema Obsidian 深黑剧场色调。 */
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --paper-desk: #0e0d0c;
-  --paper-sheet: #161514;
-  --paper-raised: #1f1d1b;
-  --paper-sunken: #0a0908;
-  --ink-strong: #f2ede4;
-  --ink-body: #d8d2c8;
-  --ink-muted: #a69e92;
-  --ink-placeholder: #968f84;
-  --ink-faint: #7a746b;
-  --rule-hair: #2c2926;
-  --rule-strong: #403c37;
-  --rule-control: #7a746b;
-  --rule-ledger: var(--ink-muted);
-  --accent: #df6b80;
-  --accent-hover: #ea8295;
-  --accent-press: #cf5c72;
-  --accent-ink: #150a0c;
-  --accent-text: #f0a3b2;
-  --accent-soft: color-mix(in srgb, #df6b80 18%, transparent);
-  --accent-line: color-mix(in srgb, #df6b80 50%, transparent);
-  --state-danger: #ee7b5e;
-  --state-warning: #e0b05c;
-  --state-success: #7dbe8f;
-  --state-info: #86aedb;
-  --state-on-solid: #150a0c;
-  --focus-ring: #86aedb;
-  --selection-bg: color-mix(in srgb, #df6b80 30%, transparent);
-  --skeleton: var(--paper-raised);
-  --studio-elev-card: 0 1px 3px rgb(0 0 0 / 0.28), 0 12px 28px -10px rgb(0 0 0 / 0.45);
-  --studio-elev-hover: 0 6px 18px rgb(0 0 0 / 0.4), 0 16px 36px -12px rgb(0 0 0 / 0.55);
-  --pt-elev-float: 0 8px 24px rgb(0 0 0 / 0.5);
-  --pt-elev-modal: 0 16px 48px rgb(0 0 0 / 0.6);
-  --pt-scrim: rgb(0 0 0 / 0.72);
-}
-
-/* 关灯放映：Cinema Obsidian 局部深色。 */
+/* ── Dark Mode & Screening Theater: Obsidian Screening Room ── */
+html[data-theme="dark"],
 [data-paper="theater"] {
   color-scheme: dark;
-  --paper-desk: #0e0d0c;
-  --paper-sheet: #161514;
-  --paper-raised: #1f1d1b;
-  --paper-sunken: #0a0908;
-  --ink-strong: #f2ede4;
-  --ink-body: #d8d2c8;
-  --ink-muted: #a69e92;
-  --ink-placeholder: #968f84;
-  --ink-faint: #7a746b;
-  --rule-hair: #2c2926;
-  --rule-strong: #403c37;
-  --rule-control: #7a746b;
+  --paper-desk: #0b0d12;
+  --paper-sheet: #12151e;
+  --paper-raised: #1a1e29;
+  --paper-sunken: #080a0e;
+  --ink-strong: #f3f6fa;
+  --ink-body: #ccd4e0;
+  --ink-muted: #939fb2;
+  --ink-placeholder: #8793a6;
+  --ink-faint: #6c7789;
+  --rule-hair: #222836;
+  --rule-strong: #343d50;
+  --rule-control: #6d788c;
   --rule-ledger: var(--ink-muted);
-  --accent: #df6b80;
-  --accent-hover: #ea8295;
-  --accent-press: #cf5c72;
-  --accent-ink: #150a0c;
-  --accent-text: #f0a3b2;
-  --accent-soft: color-mix(in srgb, #df6b80 18%, transparent);
-  --accent-line: color-mix(in srgb, #df6b80 50%, transparent);
-  --state-danger: #ee7b5e;
-  --state-warning: #e0b05c;
-  --state-success: #7dbe8f;
-  --state-info: #86aedb;
-  --state-on-solid: #150a0c;
-  --focus-ring: #86aedb;
-  --selection-bg: color-mix(in srgb, #df6b80 30%, transparent);
+  --accent: #f05675;
+  --accent-hover: #f8718c;
+  --accent-press: #d94260;
+  --accent-ink: #12060a;
+  --accent-text: #ff8ca3;
+  --accent-soft: color-mix(in srgb, #f05675 18%, transparent);
+  --accent-line: color-mix(in srgb, #f05675 50%, transparent);
+  --state-danger: #f07462;
+  --state-warning: #e6b454;
+  --state-success: #6ec491;
+  --state-info: #7eb2ea;
+  --state-on-solid: #12060a;
+  --focus-ring: #7eb2ea;
+  --selection-bg: color-mix(in srgb, #f05675 30%, transparent);
   --skeleton: var(--paper-raised);
-  --studio-elev-card: 0 1px 3px rgb(0 0 0 / 0.28), 0 12px 28px -10px rgb(0 0 0 / 0.45);
-  --studio-elev-hover: 0 6px 18px rgb(0 0 0 / 0.4), 0 16px 36px -12px rgb(0 0 0 / 0.55);
-  --pt-elev-float: 0 8px 24px rgb(0 0 0 / 0.5);
-  --pt-elev-modal: 0 16px 48px rgb(0 0 0 / 0.6);
+  --studio-elev-card: 0 1px 3px rgb(0 0 0 / 0.35), 0 14px 32px -12px rgb(0 0 0 / 0.55);
+  --studio-elev-hover: 0 6px 20px rgb(0 0 0 / 0.45), 0 18px 40px -14px rgb(0 0 0 / 0.65);
+  --pt-elev-float: 0 10px 28px rgb(0 0 0 / 0.55);
+  --pt-elev-modal: 0 20px 52px rgb(0 0 0 / 0.68);
   --pt-scrim: rgb(0 0 0 / 0.72);
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    /* 保留颜色/透明度反馈，去掉位移；时长压到 fast 档 */
     --motion-base: var(--motion-fast);
     --motion-slow: var(--motion-fast);
     --motion-move: 0;

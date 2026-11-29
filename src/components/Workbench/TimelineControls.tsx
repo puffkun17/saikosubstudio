@@ -543,9 +543,52 @@ export const TimelineControls: React.FC<TimelineControlsProps> = ({
   };
 
   return (
-    <div className="v9-dial-slider-container flex w-full min-w-0 flex-row items-center gap-3" data-testid="timeline-instrument">
-      <div className="v9-dial-slider-wrapper flex min-w-0 flex-1 items-center gap-2.5">
+    <div className="v9-dial-slider-container flex w-full min-w-0 flex-col gap-1" data-testid="timeline-instrument">
+      <div className="flex min-w-0 items-center gap-2.5">
         {playButton}
+        <form
+          onSubmit={handleJumpToLine}
+          className="wb-readout"
+          data-testid="playhead-labels"
+          data-measure={shownMode}
+        >
+          {shownMode === 'position' ? (
+            <input
+              type="number"
+              min="1"
+              max={processedSubs.length}
+              value={jumpLineVal}
+              onChange={event => setJumpLineVal(event.target.value)}
+              onBlur={() => {
+                if (ignoreJumpBlur.current) {
+                  ignoreJumpBlur.current = false;
+                  return;
+                }
+                handleJumpToLine();
+              }}
+              onPointerDown={(event) => event.stopPropagation()}
+              className="no-spin wb-readout__jump"
+              aria-label="跳转到字幕行"
+            />
+          ) : null}
+          <button
+            type="button"
+            className="wb-readout__cycle wb-focus-ring"
+            data-testid="measure-cycle"
+            aria-label={`${reading}，点击切换读数`}
+            title={measureTitle}
+            onPointerDown={() => { ignoreJumpBlur.current = true; }}
+            onClick={cycleMeasure}
+          >
+            {shownMode === 'position'
+              ? ` / ${processedSubs.length} · ${formatMsClock(displayTimeMs)}`
+              : reading}
+          </button>
+        </form>
+        <span className="wb-dial-anchor ml-auto" data-testid="dial-anchor">{anchor}</span>
+      </div>
+
+      <div className="v9-dial-slider-wrapper flex min-w-0 items-center">
         <div className="wb-dial-track relative min-w-0 flex-1">
           <input
             type="range"
@@ -597,47 +640,6 @@ export const TimelineControls: React.FC<TimelineControlsProps> = ({
               pulse={focusChrome.pulse}
             />
           ) : null}
-          <form
-            onSubmit={handleJumpToLine}
-            className="wb-readout"
-            data-testid="playhead-labels"
-            data-measure={shownMode}
-            style={{ left: `clamp(5.5rem, ${timelinePercent}%, calc(100% - 8.5rem))` }}
-          >
-            {shownMode === 'position' ? (
-              <input
-                type="number"
-                min="1"
-                max={processedSubs.length}
-                value={jumpLineVal}
-                onChange={event => setJumpLineVal(event.target.value)}
-                onBlur={() => {
-                  if (ignoreJumpBlur.current) {
-                    ignoreJumpBlur.current = false;
-                    return;
-                  }
-                  handleJumpToLine();
-                }}
-                onPointerDown={(event) => event.stopPropagation()}
-                className="no-spin wb-readout__jump"
-                aria-label="跳转到字幕行"
-              />
-            ) : null}
-            <button
-              type="button"
-              className="wb-readout__cycle wb-focus-ring"
-              data-testid="measure-cycle"
-              aria-label={`${reading}，点击切换读数`}
-              title={measureTitle}
-              onPointerDown={() => { ignoreJumpBlur.current = true; }}
-              onClick={cycleMeasure}
-            >
-              {shownMode === 'position'
-                ? ` / ${processedSubs.length} · ${formatMsClock(displayTimeMs)}`
-                : reading}
-            </button>
-          </form>
-          <span className="wb-dial-anchor" data-testid="dial-anchor">{anchor}</span>
         </div>
       </div>
     </div>

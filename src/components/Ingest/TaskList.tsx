@@ -1,13 +1,13 @@
 'use client';
 
 import { secondaryTermFor } from '@/core/trackTerms';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { mintFileId } from '@/core/identity';
 import { runRecognitionJob } from '@/core/recognitionClient';
 import { useStudioStore, Subfile } from '@/store/useStudioStore';
 import { ArrowUpDown, Check, CircleAlert, GripVertical, Info, Paintbrush, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
-import { parseSrt, decodeBuffer, detectSubtitleLanguage, StyleSettings } from '@/utils/subtitleCore';
+import { estimateSubtitleCueCount, decodeBuffer, detectSubtitleLanguage, StyleSettings } from '@/utils/subtitleCore';
 import { motion, useReducedMotion } from 'motion/react';
 import { MOTION_S, springNoBounce } from '@/core/motion';
 import { STAGE_HANDOFF_WINDOW_MS, stageSharedHandoffEnabled } from '@/core/stageFlags';
@@ -75,13 +75,13 @@ export const TaskList: React.FC = () => {
   const [pendingCancelUpload, setPendingCancelUpload] = useState(false);
   const [draggingTrack, setDraggingTrack] = useState<'zh' | 'en' | null>(null);
   const [dropTargetTrack, setDropTargetTrack] = useState<'zh' | 'en' | null>(null);
-  const [dragPointer, setDragPointer] = useState<{ x: number; y: number } | null>(null);
-  const [dragCardSize, setDragCardSize] = useState<{ w: number; h: number }>({ w: 320, h: 52 });
-  const [dragOffset, setDragOffset] = useState({ x: 16, y: 20 });
+  const [dragCardSize, setDragCardSize] = useState<{ w: number; h: number; x: number; y: number }>({ w: 320, h: 52, x: 0, y: 0 });
   /** 两行布局顶距，用于让位时完美盖住空位（不在 render 里读 ref） */
   const [slotShiftPx, setSlotShiftPx] = useState(56);
   const zhRowRef = useRef<HTMLDivElement>(null);
   const enRowRef = useRef<HTMLDivElement>(null);
+  const dragGhostRef = useRef<HTMLDivElement>(null);
+  const dragOffsetRef = useRef({ x: 16, y: 20 });
   const draggingTrackRef = useRef<'zh' | 'en' | null>(null);
   /** 拖拽开始时冻结的布局槽位（不含 transform），避免让位后命中区跟着跑造成横跳 */
   const trackSlotsRef = useRef<{ zh: { top: number; bottom: number; left: number; right: number }; en: { top: number; bottom: number; left: number; right: number } } | null>(null);
@@ -200,16 +200,17 @@ export const TaskList: React.FC = () => {
     }
   };
 
+  const fileCountsById = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const file of uploadedFiles) {
+      map.set(file.id, estimateSubtitleCueCount(file.text));
+    }
+    return map;
+  }, [uploadedFiles]);
+
   const getSubTitleCount = (file: Subfile | null | undefined) => {
     if (!file || !file.text) return 0;
-    try {
-      if (file.text.includes('[Events]') && file.text.includes('Dialogue:')) {
-        return file.text.split('\n').filter((l: string) => l.trim().startsWith('Dialogue:')).length;
-      }
-      return parseSrt(file.text).length;
-    } catch {
-      return 0;
-    }
+    return fileCountsById.get(file.id) ?? estimateSubtitleCueCount(file.text);
   };
 
 
@@ -235,7 +236,6 @@ export const TaskList: React.FC = () => {
     trackSlotsRef.current = null;
     setDraggingTrack(null);
     setDropTargetTrack(null);
-    setDragPointer(null);
   };
 
   /**
@@ -278,18 +278,20 @@ export const TaskList: React.FC = () => {
     }
 
     const rect = rowEl?.getBoundingClientRect();
-    if (rect) {
-      setDragOffset({
-        x: event.clientX - rect.left,
-        y: event.clientY - rect.top,
-      });
-      setDragCardSize({ w: Math.max(240, Math.round(rect.width)), h: Math.round(rect.height) });
-    } else {
-      setDragOffset({ x: 16, y: 20 });
-    }
+    const offset = rect
+      ? { x: event.clientX - rect.left, y: event.clientY - rect.top }
+      : { x: 16, y: 20 };
+    dragOffsetRef.current = offset;
+    const startX = event.clientX - offset.x;
+    const startY = event.clientY - offset.y;
+    setDragCardSize({
+      w: rect ? Math.max(240, Math.round(rect.width)) : 320,
+      h: rect ? Math.round(rect.height) : 52,
+      x: startX,
+      y: startY,
+    });
     draggingTrackRef.current = trackKey;
     setDraggingTrack(trackKey);
-    setDragPointer({ x: event.clientX, y: event.clientY });
   };
 
   useEffect(() => {
@@ -301,10 +303,15 @@ export const TaskList: React.FC = () => {
     document.body.style.userSelect = 'none';
 
     const onMove = (event: PointerEvent) => {
-      setDragPointer({ x: event.clientX, y: event.clientY });
+      if (dragGhostRef.current) {
+        const tx = event.clientX - dragOffsetRef.current.x;
+        const ty = event.clientY - dragOffsetRef.current.y;
+        dragGhostRef.current.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+      }
       const hit = hitTestTrackRow(event.clientX, event.clientY);
       const from = draggingTrackRef.current;
-      setDropTargetTrack(hit && from && hit !== from ? hit : null);
+      const nextTarget = hit && from && hit !== from ? hit : null;
+      setDropTargetTrack((prev) => (prev === nextTarget ? prev : nextTarget));
     };
 
     const onUp = (event: PointerEvent) => {
@@ -667,12 +674,16 @@ export const TaskList: React.FC = () => {
                   return (
                     <motion.div
                       ref={rowRef}
+                      layout="position"
                       animate={{
                         y: liveShiftY,
-                        opacity: isDragging ? 0.28 : 1,
+                        opacity: isDragging ? 0.35 : 1,
                       }}
-                      transition={{ type: 'spring', stiffness: 420, damping: 32, mass: 0.7 }}
-                      className={`grid grid-cols-[7.25rem_minmax(0,1fr)_2rem] items-center gap-2 overflow-visible rounded-xl ${
+                      transition={{
+                        layout: reduceMotion ? { duration: 0 } : springNoBounce(MOTION_S.fast),
+                        duration: reduceMotion ? 0 : 0.16,
+                      }}
+                      className={`grid grid-cols-[7.25rem_minmax(0,1fr)_2.25rem] items-center gap-2 overflow-visible rounded-[var(--pt-radius-lg)] ${
                         isDropTarget ? 'bg-[var(--v4-accent-soft)] ring-1 ring-[var(--v4-accent)]/40' : ''
                       }`}
                     >
@@ -710,10 +721,10 @@ export const TaskList: React.FC = () => {
                         }}
                         aria-label={canReorderTracks ? `拖动以对调${trackKey === 'zh' ? '主字幕' : '副字幕'}顺序` : undefined}
                         title={canReorderTracks ? '按住拖动，对调主字幕与副字幕' : undefined}
-                        className={`grid h-11 w-8 shrink-0 place-items-center rounded-md text-[var(--v4-text-muted)] transition-colors touch-none ${
+                        className={`grid h-10 w-9 shrink-0 place-items-center rounded-[var(--pt-radius-md)] border text-[var(--v4-text-muted)] transition-colors touch-none ${
                           canReorderTracks
-                            ? 'cursor-grab hover:bg-[var(--v4-accent-soft)] hover:text-[var(--v4-text)] active:cursor-grabbing'
-                            : 'cursor-default opacity-25'
+                            ? 'cursor-grab border-[var(--rule-hair)] bg-[var(--paper-raised)] hover:border-[var(--rule-strong)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)] active:cursor-grabbing'
+                            : 'cursor-default border-transparent opacity-25'
                         }`}
                       >
                         <GripVertical className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -757,7 +768,7 @@ export const TaskList: React.FC = () => {
                           enRowRef,
                         )}
 
-                        <div className="grid grid-cols-[7.25rem_minmax(0,1fr)_2rem] items-center gap-2 overflow-visible">
+                        <div className="grid grid-cols-[7.25rem_minmax(0,1fr)_2.25rem] items-center gap-2 overflow-visible">
                           <span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-[var(--v4-text-muted)]">
                             旁白导评
                             <InfoHint label="旁白与导评说明" side="right">
@@ -770,26 +781,23 @@ export const TaskList: React.FC = () => {
                             onChange={(id) => bindTrack(activeTask.id, 'commentary', id)}
                             placeholder="可选"
                           />
-                          <span className="grid h-11 w-8 shrink-0 place-items-center opacity-0" aria-hidden="true" />
+                          <span className="grid h-10 w-9 shrink-0 place-items-center opacity-0" aria-hidden="true" />
                         </div>
                       </>
                     ) : null}
 
-                    {draggingTrack && dragPointer && dragFile && (
+                    {draggingTrack && dragFile && (
                       <OverlayPortal>
                         <div
-                          className="pointer-events-none fixed z-[var(--z-overlay)]"
+                          ref={dragGhostRef}
+                          className="pointer-events-none fixed left-0 top-0 z-[var(--z-overlay)] will-change-transform"
                           style={{
-                            left: dragPointer.x - dragOffset.x,
-                            top: dragPointer.y - dragOffset.y,
                             width: dragCardSize.w,
+                            transform: `translate3d(${dragCardSize.x}px, ${dragCardSize.y}px, 0)`,
                           }}
                         >
-                          <motion.div
-                            initial={{ opacity: 0.85 }}
-                            animate={{ opacity: 1 }}
-                            transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
-                            className="flex items-center gap-2 rounded-[var(--radius-xl)] border border-[var(--v4-accent)]/40 bg-[var(--v4-panel-raised)] px-3 py-2.5 shadow-[var(--pt-elev-float)]"
+                          <div
+                            className="flex items-center gap-2 rounded-[var(--pt-radius-lg)] border border-[var(--accent-line)] bg-[var(--paper-raised)] px-3 py-2 shadow-[var(--pt-elev-float)]"
                             style={{ height: dragCardSize.h }}
                           >
                             <FileFormatIcon name={dragFile.name} size="md" />
@@ -801,7 +809,7 @@ export const TaskList: React.FC = () => {
                               {getSubTitleCount(dragFile)}行
                             </span>
                             <GripVertical className="h-4 w-4 shrink-0 text-[var(--v4-accent-strong)]" aria-hidden="true" />
-                          </motion.div>
+                          </div>
                         </div>
                       </OverlayPortal>
                     )}

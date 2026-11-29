@@ -30,32 +30,32 @@ SaikoSubStudio 是一个字幕工作台：导入（Ingest）→ 校对与编辑�
 
 全部数值来自 `paper-tokens.css`，对比度由 `python3 docs/design/contrast.py` 计算（108 组，全部通过；改值必须重跑）。正文要求 ≥4.5:1，控件边界与焦点要求 ≥3:1（WCAG 2.x AA）。
 
-### 3.1 纸（表面）— Alabaster Studio
+### 3.1 工作室表面（Precision Silver Studio）
 
 | Token | 值 | 用途 |
 |---|---|---|
-| `--paper-desk` | `#F7F5F2` | 工作区底色 |
+| `--paper-desk` | `#F2F4F8` | 工作区底色 |
 | `--paper-sheet` | `#FFFFFF` | 面板、账本卡 |
 | `--paper-raised` | `#FFFFFF` | 输入框、次按钮、弹层 |
-| `--paper-sunken` | `#EFECE7` | 托盘、表头、hover 行、禁用底、skeleton |
+| `--paper-sunken` | `#E9EDF3` | 托盘、表头、hover 行、禁用底、skeleton |
 
-### 3.2 墨（文字）— 不再用绿色做字
+### 3.2 墨（中性深靛板岩阶调）
 
 | Token | 值 | desk / sheet / raised / sunken | 用途 |
 |---|---|---|---|
-| `--ink-strong` | `#141210` | 17.17 / 18.69 / 18.69 / 15.86 | 标题、字幕正文、关键数值 |
-| `--ink-body` | `#2E2A26` | 13.08 / 14.23 / 14.23 / 12.08 | 说明段落 |
-| `--ink-muted` | `#5C564F` | 6.66 / 7.24 / 7.24 / 6.15 | 元数据、时间码、次要标签 |
-| `--ink-placeholder` | `#706960` | — / — / 5.41 / — | 输入占位 |
-| `--ink-faint` | `#8A837A` | 3.74（sheet） | 只给图标、禁用、刻度；不承载必读文字 |
+| `--ink-strong` | `#0F141C` | 16.77 / 18.47 / 18.47 / 15.72 | 标题、字幕正文、关键数值 |
+| `--ink-body` | `#2A3342` | 11.55 / 12.72 / 12.72 / 10.83 | 说明段落 |
+| `--ink-muted` | `#525E71` | 5.96 / 6.57 / 6.57 / 5.59 | 元数据、时间码、次要标签 |
+| `--ink-placeholder` | `#626E80` | — / — / 5.17 / — | 输入占位 |
+| `--ink-faint` | `#768295` | 3.89（sheet） | 只给图标、禁用、刻度；不承载必读文字 |
 
 ### 3.3 线
 
 | Token | 值 | 对比 | 用途 |
 |---|---|---|---|
-| `--rule-hair` | `#E6E2DC` | 1.19（装饰） | 行间线、面板内分隔 |
-| `--rule-strong` | `#D0C9BF` | 1.49（装饰） | 面板外框、分组线 |
-| `--rule-control` | `#8C857B` | 3.63 raised/sheet | 输入框、次按钮边框（控件边界须 ≥3:1） |
+| `--rule-hair` | `#E0E5EE` | 1.25（装饰） | 行间线、面板内分隔 |
+| `--rule-strong` | `#C5CDD9` | 1.56（装饰） | 面板外框、分组线 |
+| `--rule-control` | `#798598` | 3.74 raised/sheet | 输入框、次按钮边框（控件边界须 ≥3:1） |
 | `--rule-ledger` | = ink-strong | — | 账本表头上下 1.5px 粗线 |
 
 ### 3.4 强调：影院酒红 Cinema Burgundy（唯一）

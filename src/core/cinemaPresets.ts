@@ -1,8 +1,9 @@
 export type CinemaFileFormat = 'srt' | 'ass' | 'zip' | 'rar' | '7z' | 'folder' | 'unknown';
 export type CinemaSceneId = 'amber-2046' | 'starlight' | 'midnight-rose';
+export type CinemaPaletteId = CinemaSceneId | 'cinema-white' | 'film-yellow';
 
 export interface CinemaSubtitlePalette {
-  id: CinemaSceneId;
+  id: CinemaPaletteId;
   name: string;
   tagline: string;
   zhColor: string;
@@ -10,6 +11,7 @@ export interface CinemaSubtitlePalette {
   zhOutline: string;
   enOutline: string;
   lyricColor: string;
+  previewBg: string;
 }
 
 export interface CinemaDemoScene {
@@ -136,16 +138,41 @@ export const CINEMA_DEMO_SCENES: CinemaDemoScene[] = [
   },
 ];
 
-export const CINEMA_SUBTITLE_PALETTES: CinemaSubtitlePalette[] = CINEMA_DEMO_SCENES.map((scene) => ({
-  id: scene.key,
-  name: scene.name,
-  tagline: scene.tagline,
-  zhColor: scene.dualPrimary,
-  enColor: scene.dualSecondary,
-  zhOutline: scene.zhOutline,
-  enOutline: scene.enOutline,
-  lyricColor: scene.lyricColor,
-}));
+export const CINEMA_SUBTITLE_PALETTES: CinemaSubtitlePalette[] = [
+  ...CINEMA_DEMO_SCENES.map((scene) => ({
+    id: scene.key,
+    name: scene.name,
+    tagline: scene.tagline,
+    zhColor: scene.dualPrimary,
+    enColor: scene.dualSecondary,
+    zhOutline: scene.zhOutline,
+    enOutline: scene.enOutline,
+    lyricColor: scene.lyricColor,
+    previewBg: scene.background,
+  })),
+  {
+    id: 'cinema-white',
+    name: '院线纯白',
+    tagline: '高洁纯白主字 · 浅霜银灰副字',
+    zhColor: '#FFFFFF',
+    enColor: '#DCE3EC',
+    zhOutline: '#0F1115',
+    enOutline: '#0B0D11',
+    lyricColor: '#E5ECF6',
+    previewBg: 'radial-gradient(ellipse at 50% 25%, rgba(72, 85, 108, 0.45) 0%, #10141D 100%)',
+  },
+  {
+    id: 'film-yellow',
+    name: '胶片柔黄',
+    tagline: '经典港台黄 · 亮白副字',
+    zhColor: '#F5E17A',
+    enColor: '#EEF1F5',
+    zhOutline: '#17130C',
+    enOutline: '#0F1115',
+    lyricColor: '#F7E79B',
+    previewBg: 'radial-gradient(ellipse at 60% 35%, rgba(154, 114, 42, 0.48) 0%, #14120E 100%)',
+  },
+];
 
 export const DEFAULT_CINEMA_SCENE_ID: CinemaSceneId = 'amber-2046';
 

@@ -15,20 +15,20 @@ def lum(h):
 def ratio(a, b):
     la, lb = sorted((lum(a), lum(b)), reverse=True); return (la+0.05)/(lb+0.05)
 
-L = dict(  # light / Alabaster Studio
-    desk='#F7F5F2', sheet='#FFFFFF', raised='#FFFFFF', sunken='#EFECE7',
-    ink_strong='#141210', ink_body='#2E2A26', ink_muted='#5C564F', ink_faint='#8A837A', ink_placeholder='#706960',
-    rule_hair='#E6E2DC', rule_strong='#D0C9BF', rule_control='#8C857B', rule_ledger='#141210',
-    accent='#8B1E32', accent_hover='#A1263D', accent_press='#701627', accent_ink='#FFF9F5',
-    danger='#B0361C', warning='#8A5A0B', success='#2D6640', info='#2E5A84', focus='#2E5A84',
-    on_solid='#FFF9F5',
+L = dict(  # light / Precision Silver Studio
+    desk='#F2F4F8', sheet='#FFFFFF', raised='#FFFFFF', sunken='#E9EDF3',
+    ink_strong='#0F141C', ink_body='#2A3342', ink_muted='#525E71', ink_faint='#768295', ink_placeholder='#626E80',
+    rule_hair='#E0E5EE', rule_strong='#C5CDD9', rule_control='#798598', rule_ledger='#0F141C',
+    accent='#C42042', accent_hover='#D6284C', accent_press='#A11835', accent_ink='#FFFFFF',
+    danger='#C62E24', warning='#965206', success='#1E6B47', info='#1C5C99', focus='#2563EB',
+    on_solid='#FFFFFF',
 )
-D = dict(  # theater (lights-off) + app html[data-theme=dark] (Cinema Obsidian)
-    desk='#0E0D0C', sheet='#161514', raised='#1F1D1B', sunken='#0A0908',
-    ink_strong='#F2EDE4', ink_body='#D8D2C8', ink_muted='#A69E92', ink_faint='#7A746B', ink_placeholder='#968F84',
-    rule_hair='#2C2926', rule_strong='#403C37', rule_control='#7A746B',
-    accent='#DF6B80', accent_hover='#EA8295', accent_press='#CF5C72', accent_ink='#150A0C', accent_text='#F0A3B2',
-    danger='#EE7B5E', warning='#E0B05C', success='#7DBE8F', info='#86AEDB', focus='#86AEDB',
+D = dict(  # theater (lights-off) + app html[data-theme=dark] (Obsidian Screening Room)
+    desk='#0B0D12', sheet='#12151E', raised='#1A1E29', sunken='#080A0E',
+    ink_strong='#F3F6FA', ink_body='#CCD4E0', ink_muted='#939FB2', ink_faint='#6C7789', ink_placeholder='#8793A6',
+    rule_hair='#222836', rule_strong='#343D50', rule_control='#6D788C',
+    accent='#F05675', accent_hover='#F8718C', accent_press='#D94260', accent_ink='#12060A', accent_text='#FF8CA3',
+    danger='#F07462', warning='#E6B454', success='#6EC491', info='#7EB2EA', focus='#7EB2EA',
 )
 rows = []
 def chk(name, fg, bg, need):

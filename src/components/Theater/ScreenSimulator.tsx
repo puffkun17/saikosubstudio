@@ -7,16 +7,15 @@ import { resolveCinemaBackdropCss } from '@/core/cinemaPresets';
 import { parseSubtitleRange } from '@/utils/timeline/timecode';
 
 const getOutlineShadow = (outlineColor: string) => {
-  return `
-    -1px -1px 0 ${outlineColor},  
-     1px -1px 0 ${outlineColor},
-    -1px  1px 0 ${outlineColor},
-     1px  1px 0 ${outlineColor},
-    -2px -2px 2px rgba(0,0,0,0.8),
-     2px -2px 2px rgba(0,0,0,0.8),
-    -2px  2px 2px rgba(0,0,0,0.8),
-     2px  2px 2px rgba(0,0,0,0.8)
-  `;
+  const edge = outlineColor || '#0D1016';
+  return [
+    `0 1px 2px rgba(0, 0, 0, 0.92)`,
+    `0 3px 10px rgba(0, 0, 0, 0.68)`,
+    `-0.75px -0.75px 0 ${edge}`,
+    `0.75px -0.75px 0 ${edge}`,
+    `-0.75px 0.75px 0 ${edge}`,
+    `0.75px 0.75px 0 ${edge}`,
+  ].join(', ');
 };
 
 interface ScreenSimulatorProps {
@@ -176,9 +175,10 @@ export const ScreenSimulator: React.FC<ScreenSimulatorProps> = ({
               style={{
                 fontSize: `${zhSizeCqh}cqh`,
                 color: style.zhColor,
-                fontWeight: 700,
+                fontWeight: 600,
+                letterSpacing: '0.02em',
                 textShadow: getOutlineShadow(style.zhOutline),
-                WebkitTextStroke: `0.7px ${style.zhOutline || '#000000'}`,
+                WebkitTextStroke: `0.45px ${style.zhOutline || '#0F1115'}`,
                 paintOrder: 'stroke fill',
                 lineHeight: 1.25,
                 fontFamily: style.zhFontFamily || 'system-ui, "PingFang SC", "Noto Sans SC", sans-serif'
@@ -193,11 +193,12 @@ export const ScreenSimulator: React.FC<ScreenSimulatorProps> = ({
               style={{
                 fontSize: `${enSizeCqh}cqh`,
                 color: style.enColor,
-                fontWeight: 600,
-                textShadow: getOutlineShadow(style.enOutline || '#000000'),
-                WebkitTextStroke: `0.5px ${style.enOutline || '#000000'}`,
+                fontWeight: 500,
+                letterSpacing: '0.01em',
+                textShadow: getOutlineShadow(style.enOutline || '#0B0D11'),
+                WebkitTextStroke: `0.32px ${style.enOutline || '#0B0D11'}`,
                 paintOrder: 'stroke fill',
-                lineHeight: 1.2,
+                lineHeight: 1.22,
                 transform: `scale(${style.enScale ? style.enScale / 100 : 0.9})`,
                 fontFamily: style.enFontFamily || 'Helvetica Neue, Arial, sans-serif'
               }}
@@ -314,6 +315,9 @@ export const ScreenSimulator: React.FC<ScreenSimulatorProps> = ({
               <div className="absolute left-[4%] right-[4%] top-[4%] bottom-[4%] border border-[#e5e7eb]/12 rounded-sm" />
             </div>
           )}
+
+          {/* Subtle lower-third cinema scrim so bright stills preserve subtitle contrast */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[25] h-[34%] bg-gradient-to-t from-black/50 via-black/15 to-transparent" />
 
           {/* Render State Machine */}
           {subtitle.status === 'idle' && (
