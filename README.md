@@ -1,165 +1,132 @@
 # SaikoSubStudio
 
-A browser-based tool for aligning, merging, and styling bilingual subtitles, with a cinema-style preview simulator.
+A browser tool for aligning, merging, and styling bilingual subtitles, then previewing them in a cinema-style theater.
 
-## Features
+浏览器里完成双语字幕的对齐、合并、样式和影院预览。字幕在本机处理。这个工具不做翻译。
 
-- Align and merge two subtitle tracks (e.g. original dialogue + translation or lyrics) using sequence alignment.
-- Automatically classify segments as dialogue, notes/comments, or lyrics.
-- Edit timing, merge lines, and apply ASS-compatible styles (font, size, color, outline, position).
-- Preview subtitles overlaid on video in different aspect ratios (16:9, 2.39:1, 4:3, 1.9:1, etc.) and lighting environments.
-- Export to ASS or SRT format.
+**Live demo / 线上演示：** [https://dualsubs.quest](https://dualsubs.quest)
 
-The alignment and preview logic runs client-side. The tool does not perform speech-to-text or automatic transcription.
+The site at that address is the current product (v6.0.0). This repository's default branch is an earlier open-source snapshot. Read [Branches](#branches) before cloning for development.
 
-## Getting Started
+![SaikoSubStudio on dualsubs.quest: cinema preview with bilingual subtitles, and buttons to import a file or a folder](docs/screenshots/home.png)
+
+![SaikoSubStudio guide on dualsubs.quest: ingest, workbench, and theater, plus the local processing path](docs/screenshots/guide.png)
+
+Both pictures are the live app, captured from [dualsubs.quest](https://dualsubs.quest). The first is the light homepage. The second is the guide in dark mode.
+
+## What the live app does
+
+Three steps, all in the browser:
+
+1. **Ingest.** Drop SRT, ASS / SSA, ZIP / RAR / 7z, or a season folder. The page detects Chinese (simplified and traditional) and a second language (English, Japanese, Korean, Spanish, French, German, Portuguese, or Italian), plus hearing-impaired tracks and common encodings (UTF-8, GBK, Big5).
+2. **Workbench.** Review the alignment. Unpaired lines, one-to-many splits, and shifted blocks are grouped so you can check, edit, or keep them. Switch the output among full, sound effects removed, and dialogue only. Switch alignment between automatic and strict overlap. Opening credits and starred lyrics are recognized as such. The original files on disk are left unchanged.
+3. **Theater.** Check the layout at cinema aspect ratios, with built-in color grades and optional TMDB stills. Export styled ASS (separate type sizes, outline, and credit placement) or UTF-8 SRT. A merge can be restored from local history after a refresh.
+
+Files stay on the machine. Alignment and export run in the browser. On the live site, an optional TMDB lookup sends a title and year through a server proxy. Subtitle text is not part of that lookup. The app does not translate.
+
+Guide: [dualsubs.quest/guide](https://dualsubs.quest/guide).
+
+线上版本是三幕：导入与双轨预检、工作台复核、影院预览与导出。支持 SRT / ASS / SSA、ZIP / RAR / 7z 和整季文件夹。默认在本机自动对齐，也可以改成严格守轴。导出 ASS 或 UTF-8 SRT。
+
+## Branches
+
+The two branches do not share git history. Do not merge or rebase one onto the other.
+
+| Branch | What it is |
+| --- | --- |
+| [`cf-pages-hosted`](https://github.com/puffkun17/saikosubstudio/tree/cf-pages-hosted) | **Production.** [dualsubs.quest](https://dualsubs.quest) is built from this branch and hosted on Cloudflare. Product work belongs here. |
+| `main` (this branch) | **Open-source self-host snapshot.** This is the GitHub default branch. It does not contain private API keys. It lags the live app, and it is not a current cut of v6. |
+
+`cf-pages-hosted` 是生产分支，线上站点从这里构建，托管在 Cloudflare。`main` 是开源自部署快照，也是 GitHub 的默认分支：没有私有密钥，版本落后于线上。两条分支没有共同历史，不要互相合并。
+
+To run the same source as the live site:
 
 ```bash
-git clone https://github.com/puffkun17/SaikoSubStudio.git
-cd SaikoSubStudio
-npm install
+git clone -b cf-pages-hosted https://github.com/puffkun17/saikosubstudio.git
+cd saikosubstudio
+npm ci
 npm run dev
 ```
 
-Open http://localhost:3000.
+That branch needs Node.js 24 or newer (`engines` in its `package.json`). `npm run dev` starts Vite. Put `TMDB_API_KEY` in your Cloudflare project or in a local `.dev.vars`. Do not commit the value.
 
-Basic workflow:
-1. Load source subtitle file(s).
-2. Review and adjust alignment in the workbench.
-3. Preview in the theater simulator and export.
+GitHub's default branch stays `main`. Cloning without `-b` checks out this snapshot.
 
-## Tech Stack
+## Run this snapshot
 
-- Next.js (App Router)
-- React 19 + TypeScript
-- Zustand
-- Framer Motion
-- Tailwind CSS
+These commands match **this** branch (`main`, app version 1.0.1). They start the snapshot, not the v6 live app.
 
-## Version Notes / Releases
-
-**v1.0.1** (2025-06 local release)
-- Local version with newer feature iterations and refinements, extracted and integrated from the NAS SaikoBasement 1.0beta deployment (source: NAS `/volume1/web/saikobasement_prod`).
-- Includes cleanup of sync backup files and dev artifacts for cleaner GitHub/CF Pages state.
-- This is the active development line going forward. The full SaikoBasement remains only as static site on Synology NAS for archival/remote reference. Local PlayGround/SaikoBasement copy archived/removed from dev workspace.
-
-**Downgraded for Cloudflare compatibility**: Next.js has been temporarily downgraded to 15.5.2 (from 16.x) because `@cloudflare/next-on-pages` (as of v1.13.x) has a peer dependency that only supports Next.js <= 15.5.2.
-
-**Reminder**: When a newer version of `@cloudflare/next-on-pages` with proper Next.js 16+ support is released, upgrade back to the latest Next.js and remove any legacy-peer-deps workarounds.
-
-## About the `.vercel` output directory
-
-You do **not** need a Vercel account or host anything on Vercel.
-
-- `npm run pages:build` runs `@cloudflare/next-on-pages`, which produces a deployment bundle in `.vercel/output/static`.
-- This is the **standard artifact format** that Cloudflare Pages + Wrangler expects for Next.js apps.
-- We then deploy with `wrangler pages deploy .vercel/output/static --project-name=...` (pure Cloudflare).
-- `.vercel/` is gitignored and is just a build output — you can safely ignore it or delete it after deployment.
-- The actual runtime is Cloudflare Pages (static assets + Edge Functions for the TMDB proxy).
-
-This setup gives you the "NAS style" experience on the edge: configure APIs once on the host → automatic for all visitors.
-
-## TMDB API & "后台" / Server-side Configuration (NAS-like experience)
-
-The app needs a TMDB v3 API key for:
-- Searching movie/TV metadata when loading subtitles.
-- Fetching backdrops and episode stills ("剧照" pool) used as dynamic backgrounds in the Theater preview.
-- "换张剧照" (shuffle stills) feature.
-
-### Public Open-Source Version (recommended for the public GitHub branch)
-- **No API keys are hardcoded or bundled** in the code (this is the public open-source experience).
-- A server-side proxy (`/api/tmdb/[...path]`) is included so the key never leaves the server.
-- **Configuration guide (self-host / open source):**
-  1. Get a free TMDB v3 key: https://www.themoviedb.org/settings/api (sign up → API).
-  2. For local dev: Copy `.env.example` → `.env.local` and set `TMDB_API_KEY=your_key`.
-  3. For your own Cloudflare Pages deployment (self-host):
-     - Deploy the code.
-     - In the Cloudflare Pages dashboard for your project: Settings → Environment variables → Add `TMDB_API_KEY` (mark as secret).
-  4. Fixed assets (preset scene backgrounds for "模拟场景" buttons when no TMDB data is loaded) are included in `public/` as `scene_portrait.png`, `scene_nature.png`, `scene_night.png` (plus TV bezel frames `tv-*.png`). They are static and always available.
-  5. The client UI no longer asks end-users to enter a key.
-
-See also `docs/预览场景与剧照机制.md` for technical details.
-
-### Hosted Closed-Source Version (your private CF Pages deployment with built-in APIs)
-- Use the **same codebase**.
-- You (the maintainer) pre-configure the real TMDB key (and any future APIs) as a secret environment variable in **your** Cloudflare Pages project dashboard.
-- Once set, **all visitors** to your hosted site get the full "NAS style" seamless experience:
-  - TMDB search, metadata, and 剧照/stills work automatically.
-  - No per-user key entry, no client-side prompts.
-  - Fixed/preset scene images + TV frames are always served as static assets.
-- This is exactly like the original NAS setup: configure the APIs **once on the host** → automatic fetching for everyone.
-- "我提供你": You provide the actual key values in the CF Pages Environment variables / secrets. The public code stays clean (no keys committed).
-
-**How to set on CF Pages (for the hosted version):**
-- Go to your Pages project → Settings → Environment variables.
-- Add `TMDB_API_KEY` (Production + Preview if desired) and paste your key. Mark it secret.
-- Redeploy (or let the CI do it).
-
-The proxy route will read `process.env.TMDB_API_KEY` at runtime on the edge.
-
-This gives a complete, polished experience for end users of the hosted site while keeping the public open-source repo clean and documented.
-
-## Deployment on Cloudflare Pages (both versions)
-
-This project is set up for Cloudflare Pages (no Vercel hosting required).
-
-**Build settings:**
-- Build command: `npm ci && npm run pages:build`
-- Build output directory: `.vercel/output/static`
-
-### Local / Manual Deploy
-See the sections above for token vs API key differences. For TMDB specifically, use the environment variable approach described in the "TMDB API & 后台" section.
-
-**Easiest way (recommended for local development):**
 ```bash
-npx wrangler login          # One-time browser login (for CF token if needed)
-npm run deploy:pages
+git clone https://github.com/puffkun17/saikosubstudio.git
+cd saikosubstudio
+npm ci --legacy-peer-deps
+npm run dev
 ```
 
-**Using an API token (for scripts or CI-like local runs):**
-```bash
-export CLOUDFLARE_API_TOKEN=你的token值
-export CLOUDFLARE_ACCOUNT_ID=你的账号ID     # strongly recommended
-npm run deploy:pages
-```
+Open [http://localhost:3000](http://localhost:3000).
 
-Manual one-liner:
-```bash
-npm run pages:build && npx wrangler pages deploy .vercel/output/static --project-name=saikosubstudio
-```
+`--legacy-peer-deps` is required. This snapshot pins Next.js 15.5.2 because `@cloudflare/next-on-pages` only accepts that range, while `eslint-config-next` is 16.
 
-**Note:** The `pages:build` step works without any token. The token is only required for the actual `wrangler pages deploy` upload.
+Node.js 20 or newer is enough here. The production branch's Node.js 24 requirement does not apply to `main`.
 
-Local preview (no deploy, no token needed):
+### What this snapshot includes
+
+- Load SRT / ASS files, a folder, or a ZIP of those files.
+- Detect simplified Chinese, traditional Chinese, and English, mark commentary tracks from the file name, and align the two tracks in the browser.
+- Edit timing and text, set ASS color, size, outline, and position, and preview on scene backdrops at 16:9, 2.39:1, 4:3, and 1.9:1.
+- Export ASS or SRT. Past sessions stay in a library in the browser.
+
+RAR / 7z import, the preflight report, the guide page, and the server-side TMDB proxy are part of the live app. They are not in this snapshot.
+
+Optional movie stills: open the style sidebar and paste your own TMDB v3 key. The key stays in this browser's `localStorage`. Search requests go from the browser to `api.themoviedb.org`. Create a key at [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api). This snapshot does not read `TMDB_API_KEY` from the environment. See `.env.example`.
+
+本分支是 v1.0.1 快照：支持 SRT / ASS、文件夹和 ZIP，在浏览器里对齐并导出 ASS / SRT。剧照要使用你自己的 TMDB v3 key，保存在本机 localStorage，请求由浏览器直接发往 TMDB。本快照没有线上版的 RAR / 7z、预检和服务端代理。
+
+## Self-host this snapshot on Cloudflare Pages
+
+This snapshot deploys to Cloudflare Pages. A Vercel account is not used. `@cloudflare/next-on-pages` writes its bundle to `.vercel/output/static`, and Wrangler uploads that directory. `.vercel/` is gitignored build output.
+
 ```bash
+npm ci --legacy-peer-deps
 npm run pages:build
 npm run preview
 ```
 
-### Automated Deploy (recommended)
-- Push to `main` (or use "Run workflow" in GitHub Actions tab) triggers `.github/workflows/deploy.yml`
-- Requires a repository secret named `CLOUDFLARE_API_TOKEN` (for the GitHub Action to deploy to your Pages project).
-  The token **must** have at minimum these permissions:
-  - **User → User Details → Read**
-  - **Account → Pages → Edit** (strongly recommended to scope it to the specific account)
+Deploy to your own Pages project:
 
-  "Pages:Edit" alone is frequently **not enough** — Wrangler calls the `/memberships` endpoint which requires the User Details Read permission.
+```bash
+npx wrangler login
+npm run deploy:pages
+```
 
-  **How to create the correct token**:
-  1. Go to https://dash.cloudflare.com/profile/api-tokens
-  2. "Create Custom token"
-  3. Add the two permissions above
-  4. Under Account Resources, select **only the account** that owns the Pages project (avoid "All accounts")
-  5. Create the token and copy it
-  6. In this repo: Settings → Secrets and variables → Actions → New repository secret named `CLOUDFLARE_API_TOKEN`
+`npm run deploy:pages` uploads to a Pages project named `saikosubstudio`. If that name is already taken, change `--project-name` in `package.json`.
 
-  **Optional but recommended**: Also add a secret called `CLOUDFLARE_ACCOUNT_ID` (visible in the left sidebar of the Cloudflare dashboard). The workflow will use it automatically and authentication becomes more stable.
+This branch includes `.github/workflows/deploy.yml`. A push to `main` runs it. The workflow needs a repository secret named `CLOUDFLARE_API_TOKEN` with:
 
-See the workflow file for details and customization (e.g. preview deployments on PRs).
+- User → User Details → Read
+- Account → Cloudflare Pages → Edit, limited to the account that owns the project
 
-For the **hosted closed-source version**, you additionally set `TMDB_API_KEY` (and future API keys) as environment variables/secrets directly in the Cloudflare Pages dashboard for that project (not in this repo). This is what gives the "configure once on the host, automatic for users" experience.
+`CLOUDFLARE_ACCOUNT_ID` is optional. Create tokens at [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens).
+
+That workflow publishes **this snapshot** to the Pages project `saikosubstudio`. [dualsubs.quest](https://dualsubs.quest) is served from `cf-pages-hosted`, not from this workflow.
+
+## Stack
+
+**Live app (`cf-pages-hosted`, v6.0.0)**
+
+- TypeScript, React 19, Vite 8
+- Cloudflare Workers (`@cloudflare/vite-plugin`, Wrangler 4)
+- Zustand, Motion, Tailwind CSS 4
+- Node.js 24 or newer
+
+**This snapshot (`main`, v1.0.1)**
+
+- TypeScript, React 19, Next.js 15.5.2 (App Router)
+- Cloudflare Pages via `@cloudflare/next-on-pages`
+- Zustand, Motion, Tailwind CSS 4
+
+The live studio is a paper-ledger layout: a light paper surface, ink text, and a wine accent on the current action. The screenshots above are the current look.
 
 ## License
 
-MIT
-# Manual deploy trigger - Sun  7 Jun 2026 03:02:38 HKT
+[MIT](LICENSE). Subtitles and media you import stay yours. This project does not host or distribute them. TMDB imagery follows [TMDB's terms](https://www.themoviedb.org/terms).

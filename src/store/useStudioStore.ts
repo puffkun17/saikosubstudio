@@ -186,7 +186,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   tempShowGuides: false,
   showAssHint: false,
   foundAssStyle: null,
-  tmdbApiKey: '', // 已移除硬编码。使用 setTmdbApiKey 配置（持久化 localStorage），开源部署请用户自备 Key。
+  tmdbApiKey: '', // Empty until the user saves their own key in localStorage.
   refScreenshot: null,
   isSearchingTmdb: false,
   alignmentMode: 'standard',
@@ -578,7 +578,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         backdrops = [`https://image.tmdb.org/t/p/original${s.backdrop_path}`];
       }
 
-      // Randomly select one, skipping top promo images for better immersion (from NAS version)
+      // Skip the first few promo stills when the list is long, then pick at random.
       let chosenBackdrop = backdrops[0] || backdropUrl || null;
       if (backdrops.length > 0) {
         const skipCount = backdrops.length > 4 ? 3 : 0;
@@ -657,7 +657,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         if (templates) set({ customTemplates: templates });
       } catch {}
     }
-    // 加载用户隐藏配置的 TMDB Key（原代码中为硬编码，已移除；此处支持持久化隐藏设置）
+    // Restore the TMDB key the user saved in this browser, if any.
     const savedKey = localStorage.getItem('saiko_tmdb_api_key');
     if (savedKey) {
       set({ tmdbApiKey: savedKey });
