@@ -1,18 +1,14 @@
 import type { NextConfig } from 'next';
 
-const isCF = process.env.CF_PAGES === '1' || !!process.env.CF_PAGES_URL;
-
 const nextConfig: NextConfig = {
   images: { unoptimized: true },
   eslint: {
-    // Temporarily ignore during all builds to unblock CF Pages deploy.
-    // The code contains 'any' from the NAS extraction. You can re-enable after cleanup.
-    // (isCF detection may not always trigger early enough in vercel build.)
+    // This snapshot still has loose `any` types. Ignore lint during builds
+    // so Cloudflare Pages can deploy. Tighten the types before turning this off.
     ignoreDuringBuilds: true,
   },
   typescript: {
-    // Force ignore during CF build (and generally) to allow deployment.
-    // The extracted NAS code has many loose 'any' and types. Revisit for strict mode later.
+    // Same reason as eslint.ignoreDuringBuilds.
     ignoreBuildErrors: true,
   },
   // For better portability on pure static hosts (GitHub Pages, Surge, etc.)

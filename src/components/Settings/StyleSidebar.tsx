@@ -438,7 +438,7 @@ export const StyleSidebar: React.FC = () => {
           )}
         </div>
 
-        {/* 高级隐藏设置 - TMDB Key 配置（响应用户“未来进行隐藏设置”要求；原代码中为硬编码，已彻底移除） */}
+        {/* Optional TMDB key. Stored only in this browser. */}
         <div className="mt-4 pt-3 border-t border-white/10">
           <details className="group">
             <summary className="cursor-pointer text-[9px] text-text-secondary font-bold uppercase tracking-wider flex items-center justify-between hover:text-white/70">
