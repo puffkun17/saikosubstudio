@@ -1,66 +1,148 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
-import { useStudioStore, TaskPair, Subfile } from '@/store/useStudioStore';
-import { Play, Plus, X } from 'lucide-react';
-import { parseSrt, decodeBuffer, detectLanguageByContent, checkIsBilingual, StyleSettings } from '@/utils/subtitleCore';
-import { motion, AnimatePresence } from 'framer-motion';
+import { secondaryTermFor } from '@/core/trackTerms';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { mintFileId } from '@/core/identity';
+import { runRecognitionJob } from '@/core/recognitionClient';
+import { useStudioStore, Subfile } from '@/store/useStudioStore';
+import { ArrowUpDown, Check, CircleAlert, GripVertical, Info, Paintbrush, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { estimateSubtitleCueCount, decodeBuffer, detectSubtitleLanguage, StyleSettings } from '@/utils/subtitleCore';
+import { motion, useReducedMotion } from 'motion/react';
+import { MOTION_S, springNoBounce } from '@/core/motion';
+import { STAGE_HANDOFF_WINDOW_MS, stageSharedHandoffEnabled } from '@/core/stageFlags';
+import { useIngestStage } from '@/store/useIngestStage';
 import { TrackSelect } from '@/components/Ingest/TrackSelect';
+import { InfoHint } from '@/components/ui/InfoHint';
+import { FileFormatIcon, LanguageMark } from '@/components/ui/FileFormatIcon';
+import { OverlayPortal } from '@/components/Global/OverlayPortal';
+import { useWorkflowChrome, WorkflowContinueInFlow } from '@/components/Global/WorkflowChrome';
+import { getSubtitleTermHint } from '@/utils/subtitleTerminology';
+import { getClientBatchIssue, getClientFileIssue } from '@/utils/importSafety';
+import { AssStylePreview } from '@/components/Ingest/AssStylePreview';
+import { AlignmentModeShowcase } from '@/components/Ingest/AlignmentModeShowcase';
 
-const getLangBadge = (lang?: string) => {
-  switch(lang) {
-    case 'zh-CN': return <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/40 whitespace-nowrap shadow-[0_0_8px_rgba(59,130,246,0.5)] [text-shadow:0_0_4px_rgba(59,130,246,0.8)]">简</span>;
-    case 'zh-TW': return <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-purple-500/10 text-purple-400 border border-purple-500/40 whitespace-nowrap shadow-[0_0_8px_rgba(168,85,247,0.5)] [text-shadow:0_0_4px_rgba(168,85,247,0.8)]">繁</span>;
-    case 'en': return <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-green-500/10 text-green-400 border border-green-500/40 whitespace-nowrap shadow-[0_0_8px_rgba(34,197,94,0.5)] [text-shadow:0_0_4px_rgba(34,197,94,0.8)]">英</span>;
-    case 'bilingual': return <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-accent-gold/10 text-accent-gold border border-accent-gold/40 whitespace-nowrap shadow-[0_0_8px_rgba(242,169,0,0.5)] [text-shadow:0_0_4px_rgba(242,169,0,0.8)]">双语</span>;
-    case 'commentary': return <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/40 whitespace-nowrap shadow-[0_0_8px_rgba(244,63,94,0.5)] [text-shadow:0_0_4px_rgba(244,63,94,0.8)]">导</span>;
-    case 'zh': return <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/40 whitespace-nowrap shadow-[0_0_8px_rgba(59,130,246,0.5)] [text-shadow:0_0_4px_rgba(59,130,246,0.8)]">中</span>;
-    default: return null;
+
+const isChineseFamilyLang = (lang?: string | null, name?: string | null): boolean => {
+  const code = (lang || '').trim().toLowerCase();
+  if (
+    code === 'zh'
+    || code === 'zh-cn'
+    || code === 'zh-tw'
+    || code === 'zh-hans'
+    || code === 'zh-hant'
+    || code === 'cmn'
+    || code === 'yue'
+    || code === 'chinese'
+    || code === 'chs'
+    || code === 'cht'
+  ) {
+    return true;
   }
+  const hay = `${lang || ''} ${name || ''}`.toLowerCase();
+  if (/(简体|簡體|简中|簡中|繁体|繁體|繁中|chinese)/i.test(hay)) return true;
+  if (/(^|[._\s\-\[\(])(chs|cht|sc|tc|zh[-_.]?cn|zh[-_.]?tw|zh[-_.]?hans|zh[-_.]?hant|cmn|yue)([._\s\-\]\)]|$)/i.test(hay)) {
+    return true;
+  }
+  return false;
 };
 
-const truncateMiddle = (text: string, maxLength: number = 45) => {
-  if (!text || text.length <= maxLength) return text;
-  const charsToShow = maxLength - 3;
-  const frontChars = Math.ceil(charsToShow * 0.5);
-  const backChars = Math.floor(charsToShow * 0.5);
-  return text.substring(0, frontChars) + '...' + text.substring(text.length - backChars);
+const isEnglishLikeLang = (lang?: string | null, name?: string | null): boolean => {
+  const code = (lang || '').trim().toLowerCase();
+  if (code === 'en' || code === 'eng' || code === 'english') return true;
+  const hay = `${lang || ''} ${name || ''}`.toLowerCase();
+  return /(^|[._\s\-\[\(])(en|eng|english)([._\s\-\]\)]|$)/i.test(hay)
+    || /英语|英語|英文/.test(hay);
 };
+
+const HANDOFF_MOVE = springNoBounce(MOTION_S.longMove);
 
 export const TaskList: React.FC = () => {
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const { 
-    tasks, 
-    selectedTaskId, 
-    selectTask, 
-    bindTrack, 
-    removeFileFromTask, 
-    deleteTask, 
+  // 第 1 页 → 第 2 页交接：放行后马上挂载的这一次，轨道行带上来源 objectId 作 layoutId，
+  // 从清单里的位置移过来；窗口过了就去掉，换轨 / 对调时不再飞。
+  const reduceMotion = useReducedMotion();
+  const [handoffWindow, setHandoffWindow] = useState(() => {
+    const at = useIngestStage.getState().handoffAt;
+    return stageSharedHandoffEnabled() && at !== null && Date.now() - at < STAGE_HANDOFF_WINDOW_MS;
+  });
+  useEffect(() => {
+    if (!handoffWindow) return;
+    const timer = window.setTimeout(() => setHandoffWindow(false), STAGE_HANDOFF_WINDOW_MS);
+    return () => window.clearTimeout(timer);
+  }, [handoffWindow]);
+  const handoffObjects = handoffWindow && !reduceMotion;
+  const [pendingCancelUpload, setPendingCancelUpload] = useState(false);
+  const [draggingTrack, setDraggingTrack] = useState<'zh' | 'en' | null>(null);
+  const [dropTargetTrack, setDropTargetTrack] = useState<'zh' | 'en' | null>(null);
+  const [dragCardSize, setDragCardSize] = useState<{ w: number; h: number; x: number; y: number }>({ w: 320, h: 52, x: 0, y: 0 });
+  /** 两行布局顶距，用于让位时完美盖住空位（不在 render 里读 ref） */
+  const [slotShiftPx, setSlotShiftPx] = useState(56);
+  const zhRowRef = useRef<HTMLDivElement>(null);
+  const enRowRef = useRef<HTMLDivElement>(null);
+  const dragGhostRef = useRef<HTMLDivElement>(null);
+  const dragOffsetRef = useRef({ x: 16, y: 20 });
+  const draggingTrackRef = useRef<'zh' | 'en' | null>(null);
+  /** 拖拽开始时冻结的布局槽位（不含 transform），避免让位后命中区跟着跑造成横跳 */
+  const trackSlotsRef = useRef<{ zh: { top: number; bottom: number; left: number; right: number }; en: { top: number; bottom: number; left: number; right: number } } | null>(null);
+  const { setForwardAction, setInfoBar } = useWorkflowChrome();
+  const {
+    tasks,
+    selectedTaskId,
+    selectTask,
+    bindTrack,
+    swapPrimaryTracks,
+    // removeFileFromTask,
+    deleteTask,
+    cancelCurrentUpload,
     uploadedFiles,
-    customFilename,
-    setCustomFilename,
     isProcessing,
     runSubtitleMerge,
-    showAssHint,
-    setShowAssHint,
     foundAssStyle,
-    setCustomStyle,
-    setActivePreset,
-    addLog,
-    lang,
+    customStyle,
     alignmentMode,
-    setAlignmentMode
-  } = useStudioStore();
+    setAlignmentMode,
+    setTmdbManualOpen,
+    isOfficialSubtitle,
+    setStatusNotice,
+    tmdbData,
+    tmdbBackdrop,
+  } = useStudioStore(useShallow((state) => ({
+    tasks: state.tasks,
+    selectedTaskId: state.selectedTaskId,
+    selectTask: state.selectTask,
+    bindTrack: state.bindTrack,
+    swapPrimaryTracks: state.swapPrimaryTracks,
+    deleteTask: state.deleteTask,
+    cancelCurrentUpload: state.cancelCurrentUpload,
+    uploadedFiles: state.uploadedFiles,
+    customFilename: state.customFilename,
+    filenameSource: state.filenameSource,
+    setCustomFilename: state.setCustomFilename,
+    isProcessing: state.isProcessing,
+    runSubtitleMerge: state.runSubtitleMerge,
+    showAssHint: state.showAssHint,
+    setShowAssHint: state.setShowAssHint,
+    foundAssStyle: state.foundAssStyle,
+    customStyle: state.customStyle,
+    addLog: state.addLog,
+    alignmentMode: state.alignmentMode,
+    setAlignmentMode: state.setAlignmentMode,
+    setTmdbManualOpen: state.setTmdbManualOpen,
+    isOfficialSubtitle: state.isOfficialSubtitle,
+    setStatusNotice: state.setStatusNotice,
+    tmdbData: state.tmdbData,
+    tmdbBackdrop: state.tmdbBackdrop,
+  })));
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const readAndDecodeFile = (file: File): Promise<string> => {
+  const readAndDecodeFile = (file: File): Promise<ReturnType<typeof decodeBuffer>> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const decoded = decodeBuffer(reader.result as ArrayBuffer);
-          resolve(decoded.text);
+          resolve(decodeBuffer(reader.result as ArrayBuffer));
         } catch (err) {
           reject(err);
         }
@@ -74,321 +156,770 @@ export const TaskList: React.FC = () => {
     if (filesList.length === 0) return;
     const detectedFiles: Subfile[] = [];
     const { processFiles, addLog } = useStudioStore.getState();
+    const batchIssue = getClientBatchIssue(filesList);
+    if (batchIssue) {
+      addLog(batchIssue, 'error');
+      return;
+    }
 
     for (const file of filesList) {
       const nameLower = file.name.toLowerCase();
       if (nameLower.endsWith('.srt') || nameLower.endsWith('.ass')) {
+        const fileIssue = getClientFileIssue(file);
+        if (fileIssue) {
+          addLog(`${file.name}：${fileIssue}`, 'error');
+          continue;
+        }
         try {
-          const text = await readAndDecodeFile(file);
-          const isBilingual = checkIsBilingual(text);
-          const langDetect = isBilingual ? 'bilingual' : detectLanguageByContent(text);
-          
+          const decoded = await readAndDecodeFile(file);
+          const detected = detectSubtitleLanguage(file.name, decoded.text);
+
           detectedFiles.push({
-            id: `file_${Date.now()}_${Math.random().toString(36).substring(2,7)}`,
+            id: mintFileId(file.name, decoded.text),
             name: file.name,
-            text,
-            lang: langDetect,
-            isBilingual,
+            text: decoded.text,
+            lang: detected.lang,
+            languagePair: detected.languagePair,
+            isBilingual: detected.isBilingual,
             isCommentary: /(commentary|comment|director|解说|导轨)/i.test(file.name),
-            size: text.length
+            size: decoded.text.length,
+            importSource: 'file',
+            encoding: decoded.encoding,
+            encodingConfidence: decoded.confidence,
           });
         } catch (error: unknown) {
-          addLog(`读取文件 ${file.name} 失败: ${(error as Error).message}`, "error");
+          const msg = error instanceof Error ? error.message : String(error);
+          addLog(`读取文件 ${file.name} 失败: ${msg}`, "error");
         }
       }
     }
 
     if (detectedFiles.length > 0) {
-      processFiles(detectedFiles);
+      const recognized = await runRecognitionJob(detectedFiles);
+      processFiles(recognized.files as Subfile[], { recognized: true });
     }
   };
+
+  const fileCountsById = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const file of uploadedFiles) {
+      map.set(file.id, estimateSubtitleCueCount(file.text));
+    }
+    return map;
+  }, [uploadedFiles]);
 
   const getSubTitleCount = (file: Subfile | null | undefined) => {
     if (!file || !file.text) return 0;
-    try {
-      if (file.text.includes('[Events]') && file.text.includes('Dialogue:')) {
-        return file.text.split('\n').filter((l: string) => l.trim().startsWith('Dialogue:')).length;
-      }
-      return parseSrt(file.text).length;
-    } catch (e) {
-      return 0;
-    }
+    return fileCountsById.get(file.id) ?? estimateSubtitleCueCount(file.text);
   };
 
-  const getProcessBtnText = (task: TaskPair) => {
-    if (task.isBilingualSingle) {
-      return '加载原生双语 (Load Native)';
-    }
-    const hasZh = !!task.zh;
-    const hasEn = !!task.en;
-    if (hasZh && hasEn) {
-      return '合并双语轴 (Bilingual Merge)';
-    } else {
-      return '加载单轨时间轴 (Load Single)';
-    }
+
+
+
+
+
+
+
+
+
+
+
+  // Find active task or default to first
+  const activeTask = tasks.find(t => t.id === selectedTaskId) || tasks[0];
+
+  const canReorderTracks = Boolean(
+    activeTask && !activeTask.isBilingualSingle && activeTask.zh && activeTask.en,
+  );
+
+  const endTrackDrag = () => {
+    draggingTrackRef.current = null;
+    trackSlotsRef.current = null;
+    setDraggingTrack(null);
+    setDropTargetTrack(null);
   };
+
+  /**
+   * 命中整行等高槽位：用拖拽开始时的布局矩形，不用变换后的 getBoundingClientRect。
+   * 两行之间的空隙按中线归属，避免指针落在 gap 里时目标来回闪。
+   */
+  const hitTestTrackRow = (clientX: number, clientY: number): 'zh' | 'en' | null => {
+    const slots = trackSlotsRef.current;
+    if (!slots) return null;
+    const { zh, en } = slots;
+    const left = Math.min(zh.left, en.left);
+    const right = Math.max(zh.right, en.right);
+    const top = Math.min(zh.top, en.top);
+    const bottom = Math.max(zh.bottom, en.bottom);
+    if (clientX < left || clientX > right || clientY < top || clientY > bottom) return null;
+
+    // 上下槽位等高衔接：中线以上归主字幕槽，以下归原文槽
+    const midY = (zh.bottom + en.top) / 2;
+    return clientY < midY ? 'zh' : 'en';
+  };
+
+  const beginTrackDrag = (
+    trackKey: 'zh' | 'en',
+    event: React.PointerEvent<HTMLElement>,
+    rowEl: HTMLDivElement | null,
+  ) => {
+    if (!canReorderTracks || !activeTask) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+
+    // 在任何 transform 之前冻结布局槽位
+    const zhBox = zhRowRef.current?.getBoundingClientRect();
+    const enBox = enRowRef.current?.getBoundingClientRect();
+    if (zhBox && enBox) {
+      trackSlotsRef.current = {
+        zh: { top: zhBox.top, bottom: zhBox.bottom, left: zhBox.left, right: zhBox.right },
+        en: { top: enBox.top, bottom: enBox.bottom, left: enBox.left, right: enBox.right },
+      };
+      setSlotShiftPx(Math.max(1, Math.round(enBox.top - zhBox.top)));
+    }
+
+    const rect = rowEl?.getBoundingClientRect();
+    const offset = rect
+      ? { x: event.clientX - rect.left, y: event.clientY - rect.top }
+      : { x: 16, y: 20 };
+    dragOffsetRef.current = offset;
+    const startX = event.clientX - offset.x;
+    const startY = event.clientY - offset.y;
+    setDragCardSize({
+      w: rect ? Math.max(240, Math.round(rect.width)) : 320,
+      h: rect ? Math.round(rect.height) : 52,
+      x: startX,
+      y: startY,
+    });
+    draggingTrackRef.current = trackKey;
+    setDraggingTrack(trackKey);
+  };
+
+  useEffect(() => {
+    if (!draggingTrack) return;
+
+    const previousCursor = document.body.style.cursor;
+    const previousUserSelect = document.body.style.userSelect;
+    document.body.style.cursor = 'grabbing';
+    document.body.style.userSelect = 'none';
+
+    const onMove = (event: PointerEvent) => {
+      if (dragGhostRef.current) {
+        const tx = event.clientX - dragOffsetRef.current.x;
+        const ty = event.clientY - dragOffsetRef.current.y;
+        dragGhostRef.current.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+      }
+      const hit = hitTestTrackRow(event.clientX, event.clientY);
+      const from = draggingTrackRef.current;
+      const nextTarget = hit && from && hit !== from ? hit : null;
+      setDropTargetTrack((prev) => (prev === nextTarget ? prev : nextTarget));
+    };
+
+    const onUp = (event: PointerEvent) => {
+      const from = draggingTrackRef.current;
+      const hit = hitTestTrackRow(event.clientX, event.clientY);
+      if (from && hit && hit !== from && activeTask) {
+        swapPrimaryTracks(activeTask.id);
+      }
+      endTrackDrag();
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      document.body.style.cursor = previousCursor;
+      document.body.style.userSelect = previousUserSelect;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [draggingTrack, activeTask, swapPrimaryTracks]);
+
+  const needsTitleInput = Boolean(activeTask?.title.includes('待补充片名'));
+  const canProceed = Boolean(activeTask && (activeTask.zh || activeTask.en) && !isProcessing);
+
+  const primaryFile = activeTask?.zh ?? null;
+  const secondaryFile = activeTask?.en ?? null;
+  const secondaryLooksEnglish = Boolean(
+    secondaryFile && isEnglishLikeLang(secondaryFile.lang, secondaryFile.name),
+  );
+  const secondaryLabel = secondaryTermFor(secondaryFile?.lang);
+  const secondaryPlaceholder = secondaryLooksEnglish ? '选择副字幕 · 英语（可选）' : '选择副字幕（可选）';
+  const secondaryHint = '副字幕通常为英语，也支持西语、法语、葡语、德语、意语和日语、韩语等与主语言不同的对白轨；与主字幕同语种（含简繁互为）不能作为合轴对。';
+
+  const sameScriptPairBound = Boolean(
+    activeTask
+    && !activeTask.isBilingualSingle
+    && primaryFile
+    && secondaryFile
+    && isChineseFamilyLang(primaryFile.lang, primaryFile.name)
+    && isChineseFamilyLang(secondaryFile.lang, secondaryFile.name),
+  );
+
+  const unboundSameScriptOnly = Boolean(
+    activeTask
+    && !activeTask.isBilingualSingle
+    && primaryFile
+    && !secondaryFile
+    && isChineseFamilyLang(primaryFile.lang, primaryFile.name)
+    && (() => {
+      const unbound = uploadedFiles.filter((f) => (
+        f.id !== primaryFile.id
+        && f.id !== activeTask.commentary?.id
+      ));
+      if (unbound.length === 0) return false;
+      const hasEnglishLike = unbound.some((f) => isEnglishLikeLang(f.lang, f.name));
+      if (hasEnglishLike) return false;
+      return unbound.every((f) => isChineseFamilyLang(f.lang, f.name));
+    })(),
+  );
+
+  const showSameScriptWarning = sameScriptPairBound || unboundSameScriptOnly;
+
+  /**
+   * Derek (PR #39 #2): Chinese only, no second language bound → a light, non-blocking hint to look for
+   * one. Without it nothing changes: the Chinese line keeps its usual position (no moving down).
+   */
+  const showChineseOnlyHint = Boolean(
+    activeTask
+    && !activeTask.isBilingualSingle
+    && primaryFile
+    && !secondaryFile
+    && !showSameScriptWarning
+    && isChineseFamilyLang(primaryFile.lang, primaryFile.name),
+  );
+  // Single-language fast path (R-10): one track only → skip alignment, gentle note, continue as-is.
+  const isSingleLanguage = Boolean(activeTask && !activeTask.isBilingualSingle && primaryFile && !secondaryFile && !showSameScriptWarning);
+
+  const edgeLabel = isProcessing
+    ? '正在准备…'
+    : needsTitleInput
+      ? '跳过匹配'
+      : '开始合轴，进入工作台';
+
+  useEffect(() => {
+    if (!activeTask) {
+      setForwardAction(null);
+      return;
+    }
+    setForwardAction({
+      label: edgeLabel,
+      disabled: !canProceed,
+      ready: canProceed && !isProcessing && !sameScriptPairBound,
+      disabledReason: sameScriptPairBound
+        ? '当前像是两套中文主语言字幕，请补上副字幕或取消副字幕后再继续。'
+        : '请先为当前任务绑定至少一条主字幕轨。',
+      onClick: () => {
+        if (!canProceed) return;
+        if (sameScriptPairBound) {
+          setStatusNotice({
+            id: 'same-script-pair-blocked',
+            tone: 'warning',
+            title: '无法按双语合轴继续',
+            message: '当前像是两套中文主语言字幕，不是双语对。请补上英语等副字幕再合轴；或取消副字幕，按单语整理/导出。',
+            channel: 'inline',
+          });
+          return;
+        }
+        void runSubtitleMerge();
+      },
+    });
+    return () => setForwardAction(null);
+  }, [activeTask, canProceed, edgeLabel, isProcessing, runSubtitleMerge, sameScriptPairBound, setForwardAction, setStatusNotice]);
+
+  /**
+   * Task bar is task-scoped only (counts / source / actions).
+   * Show title, year, and episode live on SourceIdentityStrip (work card).
+   */
+  const taskBarTitle = '本次导入';
+
+  const trackFormatSummary = (() => {
+    if (!activeTask) return '';
+    const files = activeTask.files.length > 0
+      ? activeTask.files
+      : [activeTask.zh, activeTask.en, activeTask.commentary].filter(Boolean);
+    let srt = 0;
+    let ass = 0;
+    for (const file of files) {
+      if (!file) continue;
+      if (file.name.toLowerCase().endsWith('.ass')) ass += 1;
+      else srt += 1;
+    }
+    const parts: string[] = [];
+    if (srt > 0) parts.push(`${srt} SRT`);
+    if (ass > 0) parts.push(`${ass} ASS`);
+    return parts.join(' · ');
+  })();
+
+  const trackSourceSummary = (() => {
+    if (!activeTask) return '';
+    const sources = new Set(
+      (activeTask.files.length > 0
+        ? activeTask.files
+        : [activeTask.zh, activeTask.en, activeTask.commentary].filter(Boolean)
+      ).map((file) => file?.importSource).filter(Boolean),
+    );
+    const parts: string[] = [];
+    if (sources.has('zip') || sources.has('archive')) parts.push('来自压缩包');
+    if (sources.has('folder')) parts.push('来自文件夹');
+    if (sources.has('file') || sources.size === 0) {
+      if (parts.length === 0) parts.push('本地文件');
+    }
+    if (isOfficialSubtitle) parts.unshift('官方字幕');
+    return parts.join(' · ');
+  })();
+
+  const taskBarMeta = [
+    `${tasks.length} 个任务`,
+    trackFormatSummary,
+    ...trackSourceSummary.split(' · ').filter(Boolean),
+  ].filter((item): item is string => Boolean(item));
+
+  useEffect(() => {
+    if (!activeTask) {
+      setInfoBar(null);
+      return;
+    }
+    setInfoBar({
+      title: taskBarTitle,
+      localChips: taskBarMeta,
+      actions: pendingDeleteId === activeTask.id ? (
+        <div className="ingest-action-bar ingest-action-bar--confirm" role="group" aria-label="确认移除当前任务">
+          <button
+            type="button"
+            className="ui-action ui-action--quiet"
+            onClick={() => setPendingDeleteId(null)}
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            className="ui-action ui-action--danger"
+            onClick={() => { deleteTask(activeTask.id); setPendingDeleteId(null); }}
+          >
+            确认移除
+          </button>
+        </div>
+      ) : pendingCancelUpload ? (
+        <div className="ingest-action-bar ingest-action-bar--confirm" role="group" aria-label="确认取消导入">
+          <button
+            type="button"
+            className="ui-action ui-action--quiet"
+            onClick={() => setPendingCancelUpload(false)}
+          >
+            返回
+          </button>
+          <button
+            type="button"
+            className="ui-action ui-action--danger"
+            onClick={() => { cancelCurrentUpload(); setPendingCancelUpload(false); }}
+          >
+            清空本次导入
+          </button>
+        </div>
+      ) : (
+        <div className="ingest-action-bar">
+          <div className="ingest-action-bar__side">
+            <button
+              type="button"
+              className="ui-action ui-action--quiet"
+              onClick={() => { setPendingDeleteId(null); setPendingCancelUpload(true); }}
+              title="取消导入并返回上传入口"
+              aria-label="取消导入并返回上传入口"
+            >
+              <RotateCcw className="h-4 w-4" />
+              <span className="hidden sm:inline">取消导入</span>
+            </button>
+            <button
+              type="button"
+              className="ui-action ui-action--quiet"
+              onClick={() => { setPendingCancelUpload(false); setPendingDeleteId(activeTask.id); }}
+              aria-label="移除当前字幕任务"
+            >
+              <Trash2 className="h-4 w-4" />
+              <span className="hidden md:inline">移除</span>
+            </button>
+          </div>
+          <div className="ingest-action-bar__main">
+            <button
+              type="button"
+              className="ui-action ui-action--secondary"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Plus className="h-4 w-4" />
+              <span className="hidden sm:inline">继续添加</span>
+              <span className="sm:hidden">添加</span>
+            </button>
+            <span data-testid="ingest-primary-cta" className="inline-flex">
+              <WorkflowContinueInFlow className="sm:min-w-[8.5rem] justify-center" />
+            </span>
+          </div>
+        </div>
+      ),
+    });
+    return () => setInfoBar(null);
+  }, [
+    activeTask,
+    taskBarMeta,
+    tasks.length,
+    pendingCancelUpload,
+    pendingDeleteId,
+    cancelCurrentUpload,
+    deleteTask,
+    setInfoBar,
+  ]);
+
+  if (!activeTask) return null;
+
+  const zhCount = getSubTitleCount(activeTask.zh);
+  const isFoundAssStyleApplied = Boolean(foundAssStyle && Object.entries(foundAssStyle).every(
+    ([key, value]) => customStyle[key as keyof StyleSettings] === value,
+  ));
 
   return (
-    <div className="flex flex-col gap-4 bg-white/[0.01] border border-white/5 p-6 rounded-3xl h-full overflow-hidden backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
-      <div className="flex justify-between items-center pb-4 border-b border-white/[0.05]">
-        <h3 className="text-base font-bold text-white tracking-wide">
-          待处理任务 <span className="text-white/40 font-mono ml-2">{tasks.length}</span>
-        </h3>
-        <button 
-          className="px-3 py-1.5 bg-white/[0.03] hover:bg-white/[0.08] rounded-full border border-white/5 text-white text-xs flex items-center gap-1.5 font-medium transition-colors"
-          onClick={() => fileInputRef.current?.click()}
-        >
-          <Plus className="w-3.5 h-3.5 text-accent-gold" />
-          关联文件
-        </button>
-      </div>
+    <div className="v4-panel ds-card relative flex h-full min-h-0 w-full max-w-[760px] flex-col gap-[var(--ds-gap-group)] lg:max-w-none">
 
-      <div className="flex-1 overflow-y-auto pr-2 flex flex-col gap-1">
-        <AnimatePresence>
-          {tasks.map(task => {
-            const isSelected = selectedTaskId === task.id;
-            const isPaired = task.zh && task.en;
-            
-            const zhCount = getSubTitleCount(task.zh);
-            const enCount = getSubTitleCount(task.en);
-            let diffBadge = null;
-            if (task.zh && task.en) {
-              const max = Math.max(zhCount, enCount);
-              const diffRatio = max > 0 ? Math.abs(zhCount - enCount) / max : 0;
-              if (diffRatio <= 0.05) {
-                diffBadge = <span className="px-2 py-0.5 bg-white/10 text-white text-[10px] rounded flex-shrink-0 tracking-wide font-medium">● 完美对齐</span>;
-              } else if (diffRatio <= 0.15) {
-                diffBadge = <span className="px-2 py-0.5 bg-white/10 text-white text-[10px] rounded flex-shrink-0 tracking-wide font-medium">▲ 行数微差</span>;
-              } else {
-                diffBadge = <span className="px-2 py-0.5 bg-white/10 text-white text-[10px] rounded flex-shrink-0 tracking-wide font-medium">■ 轨道不匹配</span>;
-              }
-            }
-            
+      {/* Task tab switcher (if multiple tasks exist) */}
+      {tasks.length > 1 && (
+        <div className="flex shrink-0 gap-2 overflow-x-auto border-b border-[var(--v4-line)] pb-2 scrollbar-none">
+          {tasks.map(t => {
+            const isActive = t.id === activeTask.id;
             return (
-              <motion.div 
-                layout
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, x: -10 }}
-                transition={{ duration: 0.2 }}
-                key={task.id}
-                className={`transition-colors duration-300 cursor-pointer flex flex-col border-b border-white/[0.03] last:border-0
-                  ${isSelected ? 'bg-white/[0.02]' : 'hover:bg-white/[0.01]'}`}
-                onClick={() => selectTask(task.id)}
+              <button
+                key={t.id}
+                className={`max-w-[220px] cursor-pointer truncate rounded-md border px-4 py-2 font-sans text-sm transition-all
+                  ${isActive
+                    ? 'border-[var(--v4-accent)] bg-[var(--v4-accent-soft)] font-semibold text-[var(--v4-accent-strong)]'
+                    : 'border-[var(--v4-line)] bg-[var(--v4-panel-muted)] text-[var(--v4-text-muted)] hover:bg-[var(--v4-accent-soft)] hover:text-[var(--v4-text)]'}`}
+                onClick={() => selectTask(t.id)}
               >
-                <div className="p-4 flex flex-col gap-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-3 min-w-0 flex-1 overflow-hidden group/title">
-                      <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${isPaired ? 'bg-accent-gold' : 'bg-white/20'}`} />
-                      <div className="flex-1 min-w-0 overflow-hidden">
-                        <span className="block text-sm font-bold text-white truncate whitespace-nowrap pr-1" title={task.title}>
-                          {task.title}
-                        </span>
-                      </div>
-                      {diffBadge}
-                    </div>
-                    {/* #13 — Two-step delete confirmation */}
-                    {pendingDeleteId === task.id ? (
-                      <div className="flex items-center gap-1.5 flex-shrink-0" onClick={e => e.stopPropagation()}>
-                        <button
-                          className="text-[10px] font-bold px-2 py-1 rounded-md bg-rose-500 text-white hover:bg-rose-600 transition"
-                          onClick={(e) => { e.stopPropagation(); deleteTask(task.id); setPendingDeleteId(null); }}
-                        >
-                          确认
-                        </button>
-                        <button
-                          className="text-[10px] font-bold px-2 py-1 rounded-md bg-white/5 text-white/50 hover:bg-white/10 transition"
-                          onClick={(e) => { e.stopPropagation(); setPendingDeleteId(null); }}
-                        >
-                          取消
-                        </button>
-                      </div>
-                    ) : (
-                      <button 
-                        className="text-rose-400/40 hover:text-rose-400 transition flex-shrink-0 p-1.5 rounded-full hover:bg-rose-500/10 active:scale-95"
-                        onClick={(e) => { e.stopPropagation(); setPendingDeleteId(task.id); }}
-                        title="删除任务"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Sub-files preview */}
-                  <div className="pl-4 border-l-2 border-white/5 flex flex-col gap-2 text-xs text-white/50 font-mono">
-                    <div className="flex justify-between items-center gap-3 min-w-0 group/file1">
-                      <span className="text-[10px] font-sans font-bold flex-shrink-0 w-6 text-left text-white/50">主轨</span>
-                      <div className="flex-1 min-w-0 flex items-center gap-2 overflow-hidden">
-                        {task.zh && getLangBadge(task.zh.lang)}
-                        <span className="block truncate text-white/60 whitespace-nowrap" title={task.zh ? task.zh.name : '未上传'}>{task.zh ? truncateMiddle(task.zh.name, 45) : '未上传'}</span>
-                      </div>
-                      {task.zh && <span className="text-white/30 flex-shrink-0">{zhCount} lines</span>}
-                    </div>
-                    <div className="flex justify-between items-center gap-3 min-w-0 group/file2">
-                      <span className="text-[10px] font-sans font-bold flex-shrink-0 w-6 text-left text-white/50">次轨</span>
-                      <div className="flex-1 min-w-0 flex items-center gap-2 overflow-hidden">
-                        {task.en && getLangBadge(task.en.lang)}
-                        <span className="block truncate text-white/60 whitespace-nowrap" title={task.en ? task.en.name : '未上传'}>{task.en ? truncateMiddle(task.en.name, 45) : '未上传'}</span>
-                      </div>
-                      {task.en && <span className="text-white/30 flex-shrink-0">{enCount} lines</span>}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Integrated Control Panel when selected */}
-                <AnimatePresence>
-                  {isSelected && (
-                    <motion.div 
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      className="overflow-hidden"
-                      onClick={e => e.stopPropagation()}
-                    >
-                      <div className="p-5 bg-black/20 flex flex-col gap-5 text-sm text-left">
-                        <div className="flex flex-col gap-3">
-                          {/* Chinese binding */}
-                          <div className="flex items-center gap-3">
-                            <span className="w-8 text-[11px] font-bold text-left flex-shrink-0 text-white/50">主轨</span>
-                            <TrackSelect
-                              value={task.zh?.id || ''}
-                              options={uploadedFiles.map(f => ({ id: f.id, name: f.name, count: getSubTitleCount(f), lang: f.lang }))}
-                              onChange={(id) => bindTrack(task.id, 'zh', id)}
-                              countLabel={task.zh ? getSubTitleCount(task.zh) : null}
-                            />
-                          </div>
-
-                          {/* Track Bindings or Bilingual Hint */}
-                        {!task.isBilingualSingle ? (
-                          <>
-                            {/* English binding */}
-                            <div className="flex items-center gap-3">
-                              <span className="w-8 text-[11px] font-bold text-left flex-shrink-0 text-white/50">次轨</span>
-                              <TrackSelect
-                                value={task.en?.id || ''}
-                                options={uploadedFiles.map(f => ({ id: f.id, name: f.name, count: getSubTitleCount(f), lang: f.lang }))}
-                                onChange={(id) => bindTrack(task.id, 'en', id)}
-                                countLabel={task.en ? getSubTitleCount(task.en) : null}
-                              />
-                            </div>
-
-                            {/* Commentary binding */}
-                            <div className="flex items-center gap-3">
-                              <span className="w-8 text-[11px] font-bold text-left flex-shrink-0 text-white/50">评论</span>
-                              <TrackSelect
-                                value={task.commentary?.id || ''}
-                                options={uploadedFiles.map(f => ({ id: f.id, name: f.name, count: getSubTitleCount(f), lang: f.lang }))}
-                                onChange={(id) => bindTrack(task.id, 'commentary', id)}
-                              />
-                            </div>
-                          </>
-                        ) : (
-                          <div className="flex items-center justify-center py-3 bg-white/[0.02] border border-white/5 rounded-lg">
-                            <span className="text-xs text-white/70 font-medium">系统已检测到原生双语，无需挂载外轨</span>
-                          </div>
-                        )}
-                      </div>
-
-                        {/* Output name */}
-                        <div className="flex flex-col gap-2 border-t border-white/5 pt-4">
-                          <label className="text-xs font-medium text-white/70">输出字幕文件名</label>
-                          <input 
-                            type="text" 
-                            className="bg-white/[0.03] border border-white/5 hover:border-white/15 focus:border-accent-gold/50 rounded-lg py-2 px-3 text-white text-sm outline-none transition-all duration-200"
-                            value={customFilename}
-                            onChange={e => setCustomFilename(e.target.value)}
-                            placeholder="自动使用媒体文件名..."
-                          />
-                        </div>
-
-                        {/* Alignment Mode Selection */}
-                        {!task.isBilingualSingle && (
-                          <div className="flex flex-col gap-2">
-                            <label className="text-xs font-medium text-white/70">
-                              算法引擎 (Alignment Engine)
-                            </label>
-                            <div className="grid grid-cols-2 gap-2 p-1 rounded-lg bg-white/[0.02] border border-white/5">
-                              <button
-                                className={`py-2 rounded-md text-[11px] font-bold tracking-wide transition-all duration-200 ${alignmentMode === 'standard' ? 'bg-white/10 text-white shadow-sm' : 'text-white/40 hover:text-white/70'}`}
-                                onClick={() => setAlignmentMode('standard')}
-                              >
-                                智能对齐 (Smart Align)
-                              </button>
-                              <button
-                                className={`py-2 rounded-md text-[11px] font-bold tracking-wide transition-all duration-200 ${alignmentMode === 'industrial' ? 'bg-accent-gold/10 text-accent-gold border border-accent-gold/20 shadow-sm' : 'text-white/40 hover:text-white/70'}`}
-                                onClick={() => setAlignmentMode('industrial')}
-                              >
-                                深度序列对齐 (Deep Sequence)
-                              </button>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* ASS style extraction hint */}
-                        {showAssHint && foundAssStyle && (
-                          <motion.div 
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="p-3 bg-accent-gold/5 border border-accent-gold/20 rounded-lg flex flex-col md:flex-row md:items-center justify-between gap-3"
-                          >
-                            <div className="text-xs text-white/80">
-                              <span className="text-accent-gold font-bold">检测到 ASS 格式样式：</span>
-                              中文 {foundAssStyle.zhFontSize} / 英文 {foundAssStyle.enFontSize}
-                            </div>
-                            <div className="flex gap-2">
-                              <button 
-                                className="px-3 py-1.5 bg-accent-gold text-black font-bold text-xs rounded-md hover:bg-accent-gold/90 transition"
-                                onClick={() => {
-                                  setCustomStyle(foundAssStyle as StyleSettings);
-                                  setActivePreset('custom');
-                                  setShowAssHint(false);
-                                  addLog("已应用 ASS 文件自带的字体参数", 'success');
-                                }}
-                              >
-                                应用
-                              </button>
-                              <button 
-                                className="px-3 py-1.5 bg-white/5 text-white/80 text-xs rounded-md hover:bg-white/10 transition"
-                                onClick={() => setShowAssHint(false)}
-                              >
-                                忽略
-                              </button>
-                            </div>
-                          </motion.div>
-                        )}
-
-                        {/* Action button */}
-                        <button
-                          className={`w-full py-3.5 rounded-xl font-bold text-center text-sm transition-all flex items-center justify-center gap-2 mt-2
-                            ${(!task.zh && !task.en) || isProcessing 
-                              ? 'bg-white/5 text-white/30 cursor-not-allowed' 
-                              : 'bg-white text-black shadow-[0_4px_20px_rgba(255,255,255,0.15)] hover:scale-[1.01]'}`}
-                          disabled={(!task.zh && !task.en) || isProcessing}
-                          onClick={runSubtitleMerge}
-                        >
-                          <Play className={`w-4 h-4 ${(!task.zh && !task.en) || isProcessing ? 'fill-white/30' : 'fill-black'}`} />
-                          {isProcessing ? '正在对齐...' : getProcessBtnText(task)}
-                        </button>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
+                {t.title}
+              </button>
             );
           })}
-        </AnimatePresence>
-      </div>
+        </div>
+      )}
 
-      <input 
+      {/* Inner pane scrolls; primary CTA lives in the task info bar */}
+      <motion.div layoutScroll className="relative flex min-h-0 flex-1 flex-col gap-[var(--ds-gap-group)] overflow-x-visible overflow-y-auto pr-1 select-none scrollbar-thin">
+
+        {needsTitleInput && (
+          <div className="relative flex flex-shrink-0 items-center gap-2.5 rounded-lg border border-[var(--v4-accent)] bg-[var(--v4-accent-soft)] px-3 py-2.5">
+            <CircleAlert className="h-4 w-4 shrink-0 text-[var(--v4-accent-strong)]" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--v4-text)]">
+              片名待确认，请补充后再命名
+            </span>
+            <button
+              type="button"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-[var(--v4-accent)] px-2.5 text-xs font-semibold text-[var(--v4-accent-ink)]"
+              onClick={() => setTmdbManualOpen(true)}
+            >
+              <Search className="h-4 w-4" />
+              补充片名
+            </button>
+          </div>
+        )}
+
+        {/* Track bindings first — primary decision before naming/credits */}
+        <div className="flex min-h-0 flex-col gap-[var(--ds-gap-section)] overflow-visible">
+          <div className="ds-section relative overflow-visible">
+            <div className="flex items-center gap-2">
+              <h4 className="ds-head select-none">
+                字幕序列
+              </h4>
+              <InfoHint label="字幕序列说明">
+                选择要处理的字幕文件。双语单文件会自动识别；分开的主字幕与副字幕按时间轴合并。同语种（含简繁）不能配成合轴组合。
+              </InfoHint>
+              {activeTask.isBilingualSingle && (
+                <span className="rd-chip rd-chip--tight text-[var(--v4-text-muted)]">
+                  双语 · {zhCount} 行
+                </span>
+              )}
+              {!activeTask.isBilingualSingle && activeTask.zh && activeTask.en && (
+                <button
+                  type="button"
+                  onClick={() => swapPrimaryTracks(activeTask.id)}
+                  className="ui-action ui-action--quiet ml-auto !h-7 !px-2 text-xs"
+                  title="对调主字幕与副字幕（也可拖动行尾手柄）"
+                >
+                  <ArrowUpDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  对调
+                </button>
+              )}
+            </div>
+            <div className="ds-well relative flex flex-col gap-[var(--ds-gap-item)] overflow-visible bg-[var(--v4-panel-muted)]">
+              {(() => {
+                const trackOptions = uploadedFiles.map(f => ({
+                  id: f.id,
+                  name: f.name,
+                  count: getSubTitleCount(f),
+                  lang: f.lang,
+                  languagePair: f.languagePair,
+                }));
+
+                const renderPrimaryRow = (
+                  trackKey: 'zh' | 'en',
+                  label: React.ReactNode,
+                  placeholder: string,
+                  rowRef: React.RefObject<HTMLDivElement | null>,
+                ) => {
+                  const file = trackKey === 'zh' ? activeTask.zh : activeTask.en;
+                  const isDropTarget = draggingTrack != null && draggingTrack !== trackKey && dropTargetTrack === trackKey;
+                  const isDragging = draggingTrack === trackKey;
+                  // 让位距离 = 两行布局顶距，刚好盖住被提起行的空位
+                  const liveShiftY = (() => {
+                    if (!draggingTrack || !dropTargetTrack || !isDropTarget || isDragging) return 0;
+                    return draggingTrack === 'zh' ? -slotShiftPx : slotShiftPx;
+                  })();
+                  return (
+                    <motion.div
+                      ref={rowRef}
+                      layout="position"
+                      animate={{
+                        y: liveShiftY,
+                        opacity: isDragging ? 0.35 : 1,
+                      }}
+                      transition={{
+                        layout: reduceMotion ? { duration: 0 } : springNoBounce(MOTION_S.fast),
+                        duration: reduceMotion ? 0 : 0.16,
+                      }}
+                      className={`grid grid-cols-[7.25rem_minmax(0,1fr)_2.25rem] items-center gap-2 overflow-visible rounded-[var(--pt-radius-lg)] ${
+                        isDropTarget ? 'bg-[var(--v4-accent-soft)] ring-1 ring-[var(--v4-accent)]/40' : ''
+                      }`}
+                    >
+                      <span className="flex min-w-0 flex-col justify-center gap-0.5">
+                        {label}
+                      </span>
+                      <motion.div
+                        className="min-w-0"
+                        {...(handoffObjects && file?.sourceObjectId
+                          ? { layoutId: file.sourceObjectId, layout: 'position' as const, transition: { layout: HANDOFF_MOVE } }
+                          : {})}
+                        data-handoff-object={file?.sourceObjectId}
+                      >
+                        <TrackSelect
+                          value={file?.id || ''}
+                          options={trackOptions}
+                          onChange={(id) => bindTrack(activeTask.id, trackKey, id)}
+                          countLabel={file ? getSubTitleCount(file) : null}
+                          placeholder={placeholder}
+                        />
+                      </motion.div>
+                      <span
+                        role="button"
+                        tabIndex={canReorderTracks ? 0 : -1}
+                        onPointerDown={(e) => {
+                          if (e.button !== 0) return;
+                          beginTrackDrag(trackKey, e, rowRef.current);
+                        }}
+                        onKeyDown={(e) => {
+                          if (!canReorderTracks) return;
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            swapPrimaryTracks(activeTask.id);
+                          }
+                        }}
+                        aria-label={canReorderTracks ? `拖动以对调${trackKey === 'zh' ? '主字幕' : '副字幕'}顺序` : undefined}
+                        title={canReorderTracks ? '按住拖动，对调主字幕与副字幕' : undefined}
+                        className={`grid h-10 w-9 shrink-0 place-items-center rounded-[var(--pt-radius-md)] border text-[var(--v4-text-muted)] transition-colors touch-none ${
+                          canReorderTracks
+                            ? 'cursor-grab border-[var(--rule-hair)] bg-[var(--paper-raised)] hover:border-[var(--rule-strong)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)] active:cursor-grabbing'
+                            : 'cursor-default border-transparent opacity-25'
+                        }`}
+                      >
+                        <GripVertical className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                      </span>
+                    </motion.div>
+                  );
+                };
+
+                const dragFile = draggingTrack === 'zh' ? activeTask.zh : draggingTrack === 'en' ? activeTask.en : null;
+
+                return (
+                  <>
+                    {renderPrimaryRow(
+                      'zh',
+                      <>
+                        <span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-[var(--v4-text-muted)]">
+                          主字幕
+                          <InfoHint label="主字幕说明" side="right">
+                            主字幕默认使用简体或繁体中文（或中英双语单文件）。后续可选指定简中 / 繁中。
+                          </InfoHint>
+                        </span>
+                        <span className="truncate text-[10px] font-normal leading-tight text-[var(--v4-text-faint)]">
+                          默认中文
+                        </span>
+                      </>,
+                      '选择中文或双语字幕',
+                      zhRowRef,
+                    )}
+
+                    {!activeTask.isBilingualSingle ? (
+                      <>
+                        {renderPrimaryRow(
+                          'en',
+                          <span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-[var(--v4-text-muted)]">
+                            {secondaryLabel}
+                            <InfoHint label="副字幕说明" side="right">
+                              {secondaryHint}
+                            </InfoHint>
+                          </span>,
+                          secondaryPlaceholder,
+                          enRowRef,
+                        )}
+
+                        <div className="grid grid-cols-[7.25rem_minmax(0,1fr)_2.25rem] items-center gap-2 overflow-visible">
+                          <span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-[var(--v4-text-muted)]">
+                            旁白导评
+                            <InfoHint label="旁白与导评说明" side="right">
+                              {getSubtitleTermHint('narration')} 导评通常不是正片对白。
+                            </InfoHint>
+                          </span>
+                          <TrackSelect
+                            value={activeTask.commentary?.id || ''}
+                            options={uploadedFiles.map(f => ({ id: f.id, name: f.name, count: getSubTitleCount(f), lang: f.lang }))}
+                            onChange={(id) => bindTrack(activeTask.id, 'commentary', id)}
+                            placeholder="可选"
+                          />
+                          <span className="grid h-10 w-9 shrink-0 place-items-center opacity-0" aria-hidden="true" />
+                        </div>
+                      </>
+                    ) : null}
+
+                    {draggingTrack && dragFile && (
+                      <OverlayPortal>
+                        <div
+                          ref={dragGhostRef}
+                          className="pointer-events-none fixed left-0 top-0 z-[var(--z-overlay)] will-change-transform"
+                          style={{
+                            width: dragCardSize.w,
+                            transform: `translate3d(${dragCardSize.x}px, ${dragCardSize.y}px, 0)`,
+                          }}
+                        >
+                          <div
+                            className="flex items-center gap-2 rounded-[var(--pt-radius-lg)] border border-[var(--accent-line)] bg-[var(--paper-raised)] px-3 py-2 shadow-[var(--pt-elev-float)]"
+                            style={{ height: dragCardSize.h }}
+                          >
+                            <FileFormatIcon name={dragFile.name} size="md" />
+                            <LanguageMark lang={dragFile.lang} languagePair={dragFile.languagePair} />
+                            <span className="min-w-0 flex-1 truncate font-mono text-sm text-[var(--v4-text)]">
+                              {dragFile.name}
+                            </span>
+                            <span className="ui-meta shrink-0 font-mono text-xs">
+                              {getSubTitleCount(dragFile)}行
+                            </span>
+                            <GripVertical className="h-4 w-4 shrink-0 text-[var(--v4-accent-strong)]" aria-hidden="true" />
+                          </div>
+                        </div>
+                      </OverlayPortal>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+          </div>
+
+          {showSameScriptWarning && (
+            <div
+              role="status"
+              className="rounded-lg border border-[var(--v4-warning)]/30 bg-[var(--v4-warning)]/10 px-3 py-2.5 text-xs leading-5 text-[var(--v4-warning)]"
+            >
+              <p className="inline-flex items-start gap-1.5 font-semibold">
+                <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                当前像是两套中文主语言字幕，不是双语对
+              </p>
+              <p className="mt-1 text-[var(--v4-text-muted)]">
+                两条均为中文，请换为外语副字幕，或取消副字幕按单语继续。
+              </p>
+            </div>
+          )}
+
+          {showChineseOnlyHint && (
+            <p
+              role="note"
+              data-testid="chinese-only-hint"
+              className="ds-meta inline-flex items-start gap-1.5 px-1"
+            >
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                仅检测到中文，可直接继续，或再拖入外语字幕做双语。
+              </span>
+            </p>
+          )}
+          {isSingleLanguage && !showChineseOnlyHint && (
+            <p role="note" data-testid="single-language-hint" className="ds-meta inline-flex items-start gap-1.5 px-1">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>仅检测到一种语言，将按单语处理；如需双语可再添加同集外语字幕。</span>
+            </p>
+          )}
+
+          {/* 双轨体检：本机即时预检 + TMDB 匹配台词预览 + 可逆策略开关 */}
+          {!activeTask.isBilingualSingle && !isSingleLanguage && (
+            <AlignmentModeShowcase
+              mode={alignmentMode}
+              onModeChange={setAlignmentMode}
+              zhFile={activeTask.zh ?? null}
+              enFile={activeTask.en ?? null}
+              zhCount={zhCount}
+              enCount={getSubTitleCount(activeTask.en)}
+              tmdbData={tmdbData}
+              tmdbBackdrop={tmdbBackdrop}
+            />
+          )}
+
+          {/* Configuration & Process Dock — sticky when ASS style decision is present */}
+          {foundAssStyle && (
+          <div className="sticky bottom-0 z-10 flex flex-col gap-[var(--ds-gap-item)] overflow-visible border-t border-[var(--v4-line)] bg-[var(--v4-panel)] pt-[var(--ds-gap-group)]">
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="overflow-hidden rounded-[var(--radius-xl)] border border-[var(--v4-line)] bg-[var(--v4-panel-muted)]"
+            >
+              <div className="grid gap-0 md:grid-cols-[minmax(220px,0.72fr)_minmax(0,1fr)]">
+                <AssStylePreview style={foundAssStyle} className="min-h-36 rounded-none border-0 border-b border-[var(--v4-line)] md:border-b-0 md:border-r" />
+                <div className="flex min-w-0 flex-col justify-between gap-[var(--ds-gap-group)] p-[var(--ds-pad-card)]">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Paintbrush className="h-4 w-4 text-[var(--v4-accent-strong)]" aria-hidden="true" />
+                      <h5 className="text-sm font-semibold text-[var(--v4-text)]">源文件内嵌样式</h5>
+                      {isFoundAssStyleApplied && (
+                        <span className="ui-meta ui-meta--key gap-1">
+                          <Check className="h-3 w-3" />
+                          已用于导出
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1.5 text-xs font-medium leading-relaxed text-[var(--v4-text-muted)]">
+                      预览来自当前 ASS 文件。字体按当前设备可用版本近似呈现。
+                    </p>
+                    <p className="ui-meta-row mt-3">
+                      主字幕 {foundAssStyle.zhFontSize || '--'} px
+                      <span aria-hidden="true"> · </span>
+                      副字幕 {foundAssStyle.enFontSize || '--'} px
+                    </p>
+                  </div>
+
+                  <p className="ds-meta">可在预览「样式」中选用「源文件内嵌样式」。</p>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+          )}
+
+        </div>
+
+      </motion.div>
+
+      <input
         ref={fileInputRef}
-        type="file" 
-        multiple 
-        accept=".srt,.ass" 
-        className="hidden" 
+        type="file"
+        multiple
+        accept=".srt,.ass"
+        className="hidden"
         onChange={(e) => {
           const files = Array.from(e.target.files || []);
           handleFilesProcess(files);
-        }} 
+        }}
       />
     </div>
   );

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Hosted site
+    url: https://dualsubs.quest
+    about: The live demo. This repository's default branch is the open-source snapshot.

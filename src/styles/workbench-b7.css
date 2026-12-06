@@ -1,0 +1,1295 @@
+/* Workbench B7 — Grammarly-style review card, inline suggestions, marker rail */
+
+:root {
+  /* 分类色是数据编码（问题类别），不是品牌强调色，所以不并入 --accent。
+     --wb-cat-review #b8433c 与 --state-danger 都是红系，暂时保留，见 docs/migration-notes.md。 */
+  --wb-cat-review: #b8433c;
+  --wb-cat-structure: #7a5e8e;
+  --wb-cat-credit: #a3700c;
+  --wb-cat-sound: #52708c;
+  --wb-cat-screen: #5f584e;
+  /* 进度/完成是中性表达：墨色。绿色 --state-success 只留给 .wb-chk 这种小面积「已完成」勾。 */
+  --wb-done: var(--ink-strong);
+}
+
+/* Selected: soft accent fill + accent text. Solid wine is reserved for the ready primary CTA. */
+.wb-sel {
+  background: var(--accent-soft) !important;
+  color: var(--accent-text) !important;
+  font-weight: 600;
+  text-decoration: none;
+  border-color: var(--accent-line) !important;
+  letter-spacing: 0;
+}
+
+.wb-sel:focus-visible,
+.wb-focus-ring:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Info bar tools share the bar's control row. Settings and QC do not share a skin. */
+.wb-infobar-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+}
+
+/* QC status / filter. Resting skin is a danger status, not a settings segment.
+   Pressed state picks up .wb-sel (soft filter), same binding as the review meter. */
+.wb-gate {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--pt-radius-md);
+  border: 1px solid color-mix(in srgb, var(--state-danger) 38%, var(--rule-hair));
+  background: color-mix(in srgb, var(--state-danger) 8%, var(--paper-raised));
+  font-size: var(--ds-fs-meta);
+  font-weight: var(--ds-fw-strong);
+  line-height: var(--ds-ctl-lh);
+  white-space: nowrap;
+  color: var(--state-danger);
+  cursor: pointer;
+}
+
+.wb-gate__n {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--ds-fw-strong);
+}
+
+.wb-gate.is-zero,
+.wb-gate:disabled {
+  opacity: 0.45;
+  color: var(--ink-muted);
+  border-color: var(--rule-hair);
+  background: transparent;
+  cursor: not-allowed;
+}
+
+/* Output strategy: settings, subordinate to the task title.
+   Ink underline, not the filter soft-fill and not the QC status wash. */
+.wb-out {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+}
+
+.wb-out__label {
+  font-size: var(--ds-fs-micro);
+  font-weight: var(--ds-fw-medium);
+  color: var(--ink-muted);
+}
+
+.wb-out__seg {
+  display: inline-flex;
+  align-items: stretch;
+  height: 32px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 0 -1px 0 var(--rule-hair);
+}
+
+.wb-out__btn {
+  position: relative;
+  height: 32px;
+  padding: 0 8px;
+  font-size: var(--ds-fs-micro);
+  font-weight: var(--ds-fw-medium);
+  color: var(--ink-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wb-out__btn.is-on {
+  color: var(--ink-strong);
+  font-weight: var(--ds-fw-strong);
+  background: transparent;
+}
+
+.wb-out__bar {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--ink-strong);
+  pointer-events: none;
+}
+
+.wb-out__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Narrow bar: task identity keeps a slot. Output collapses to the current setting and cycles. */
+@media (max-width: 767px) {
+  .workflow-info-bar__identity {
+    flex: 1 1 auto;
+    min-width: 5.5rem;
+  }
+
+  .wb-out__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .wb-out__btn:not(.is-on) {
+    display: none;
+  }
+
+  .wb-out__seg {
+    box-shadow: none;
+  }
+}
+
+/* Review card */
+.wb-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 14px;
+  min-width: 0;
+  flex-wrap: wrap;
+  border: 1px solid color-mix(in srgb, var(--wb-cat-review) 22%, var(--v5-line));
+  border-radius: var(--studio-radius-card);
+  background: var(--v5-panel);
+  box-shadow: var(--studio-elev-card);
+}
+
+.wb-score {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.wb-ring {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  flex: none;
+}
+
+.wb-ring svg {
+  position: absolute;
+  inset: 0;
+}
+
+.wb-ring__n {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  font-weight: var(--pt-weight-strong);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-strong);
+}
+
+.wb-score__sub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--v5-text-muted);
+  white-space: nowrap;
+}
+
+.wb-score__sub .k {
+  display: flex;
+  gap: 10px;
+}
+
+.wb-score__sub strong {
+  color: var(--ink-strong);
+  font-weight: var(--pt-weight-strong);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+
+.wb-score__sub small {
+  font-size: 12px;
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.wb-vr {
+  width: 1px;
+  align-self: stretch;
+  margin: 4px 0;
+  background: var(--v5-line-strong);
+  flex: none;
+}
+
+.wb-grp {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.wb-grp__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* D soft-sel tag — same geometry / selected skin as .wb-pill (not E solid wine). */
+.wb-grp__t {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--ds-ctl-h-xs);
+  padding: 0 var(--ds-ctl-px-sm);
+  border-radius: var(--pt-radius-md);
+  font-size: var(--ds-fs-meta);
+  font-weight: var(--ds-fw-strong);
+  line-height: var(--ds-ctl-lh);
+  color: var(--state-danger);
+  background: var(--v5-panel);
+  border: 1px solid var(--surface-line);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wb-grp__t:hover {
+  border-color: var(--accent-line);
+}
+
+.wb-grp__t.is-on,
+.wb-grp__t.wb-sel {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.wb-grp__p {
+  font-size: 13px;
+  color: var(--v5-text-muted);
+}
+
+.wb-grp__p b {
+  color: var(--ink-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Selectable tag — same geometry as .wb-cat and .ds-chip (see block at end of this file). */
+.wb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--ds-ctl-h-xs);
+  padding: 0 var(--ds-ctl-px-sm);
+  border-radius: var(--pt-radius-md);
+  font-size: var(--ds-fs-meta);
+  font-weight: var(--ds-fw-strong);
+  line-height: var(--ds-ctl-lh);
+  color: var(--ink-strong);
+  background: var(--v5-panel);
+  border: 1px solid var(--surface-line);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wb-pill i,
+.ds-chip__count {
+  font-style: normal;
+  font-weight: var(--ds-fw-strong);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  opacity: 1;
+}
+
+.wb-pill.wb-sel i,
+.ds-chip[aria-pressed="true"] .ds-chip__count {
+  color: var(--accent-text);
+}
+
+.wb-pill.is-zero,
+.wb-pill:disabled,
+.wb-prog.is-zero:disabled {
+  opacity: 0.45;
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+.wb-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.wb-pill__swatch {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 1px;
+  background: var(--swatch, var(--ink-muted));
+}
+
+.wb-pill__swatch--structure { --swatch: var(--wb-cat-structure); }
+.wb-pill__swatch--suspect { --swatch: var(--state-warning); }
+.wb-pill__swatch--screen { --swatch: var(--wb-cat-screen); border-radius: 50%; }
+.wb-pill__swatch--credit { --swatch: var(--wb-cat-credit); }
+.wb-pill__swatch--sound { --swatch: var(--wb-cat-sound); }
+
+.wb-prog {
+  height: 8px;
+  width: 100%;
+  min-height: 0;
+  appearance: none;
+  border: 0;
+  border-radius: 3px;
+  background: var(--v5-panel-muted);
+  outline: 1px solid var(--v5-line);
+  outline-offset: -1px;
+  overflow: hidden;
+  padding: 0;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.wb-prog.is-on {
+  outline-color: var(--accent-line);
+}
+
+.wb-prog.is-on > span {
+  background: var(--accent);
+}
+
+.wb-empty-note {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.wb-prog > span {
+  display: block;
+  height: 100%;
+  background: var(--wb-done);
+  border-radius: 3px;
+}
+
+.wb-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: var(--pt-weight-strong);
+  color: var(--ink-strong);
+}
+
+.wb-pager button {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--pt-radius-md);
+  border: 1px solid var(--v5-line-strong);
+  background: var(--v5-panel);
+  color: var(--ink-strong);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.wb-pager button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.wb-card__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+/* List dim / focus / done / sweep */
+.wb-row.dim {
+  opacity: 0.45;
+}
+
+.wb-row.done {
+  background: color-mix(in srgb, var(--wb-done) 4%, var(--paper-raised));
+}
+
+.wb-row.sweep {
+  animation: wb-sweep-fade 600ms ease forwards;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 18%, var(--paper-raised)) 0%,
+    color-mix(in srgb, var(--accent) 8%, var(--paper-raised)) 55%,
+    var(--paper-raised) 100%
+  );
+}
+
+@keyframes wb-sweep-fade {
+  from {
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 18%, var(--paper-raised)) 0%,
+      color-mix(in srgb, var(--accent) 8%, var(--paper-raised)) 55%,
+      var(--paper-raised) 100%
+    );
+  }
+  to {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-row.sweep {
+    animation: none;
+    background: color-mix(in srgb, var(--accent) 8%, var(--paper-raised));
+  }
+}
+
+.wb-chk {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--state-success);
+  color: var(--state-on-solid);
+  font-size: 10px;
+  font-weight: var(--pt-weight-strong);
+}
+
+.wb-mk {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--wb-cat-review);
+  flex: none;
+}
+
+.wb-mk.ring {
+  background: transparent;
+  border: 2px solid var(--wb-cat-review);
+}
+
+.wb-inline {
+  margin: 4px 8px 8px 6px;
+  border: 1.5px solid var(--wb-cat-review);
+  border-radius: var(--pt-radius-lg);
+  background: var(--paper-raised);
+  overflow: hidden;
+}
+
+.wb-inline--watch {
+  border-color: color-mix(in srgb, var(--state-warning) 58%, var(--rule-hair));
+}
+
+.wb-inline--watch .wb-inline__sheet {
+  background: color-mix(in srgb, var(--state-warning) 5%, var(--paper-raised));
+}
+
+.wb-inline--watch .wb-inline__k {
+  color: var(--state-warning);
+}
+
+/* Content (copy + category tags) and the action slot are separate rows of one grid.
+   Actions stay in the top-right cell; they do not sit in the content flow. */
+.wb-inline__sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 8px;
+  align-items: start;
+  padding: 8px 12px 10px 16px;
+  border-top: 1px solid var(--v5-line);
+  background: color-mix(in srgb, var(--wb-cat-review) 4%, var(--paper-raised));
+}
+
+.wb-inline__copy {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.wb-inline__actions {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.wb-inline__actions .ui-action {
+  min-height: var(--ds-ctl-h-sm);
+}
+
+@media (max-width: 720px) {
+  .wb-inline__sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wb-inline__actions {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .wb-inline__copy {
+    grid-row: 2;
+  }
+
+  .wb-inline .wb-cats {
+    grid-row: 3;
+  }
+}
+
+.wb-inline__k {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: var(--pt-weight-strong);
+  color: var(--state-danger);
+  flex: none;
+}
+
+.wb-inline__r {
+  font-size: 13px;
+  color: var(--v5-text-muted);
+  min-width: 0;
+  flex: 1 1 180px;
+  line-height: 1.45;
+}
+
+.wb-cats {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wb-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--ds-ctl-h-xs);
+  padding: 0 var(--ds-ctl-px-sm);
+  border-radius: var(--pt-radius-md);
+  border: 1px solid var(--surface-line);
+  background: var(--v5-panel);
+  color: var(--ink-strong);
+  font-size: var(--ds-fs-meta);
+  font-weight: var(--ds-fw-strong);
+  line-height: var(--ds-ctl-lh);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wb-cat small {
+  font-size: var(--ds-fs-micro);
+  font-weight: var(--ds-fw-medium);
+  color: var(--ink-muted);
+}
+
+/* Task identity on the Act 2 info bar. No hard max-width — long names scroll or ellipsize only at the edge. */
+.wb-task-identity {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.wb-task-name {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wb-task-switch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.wb-task-switch__tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-body);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wb-task-switch__tab[aria-selected="true"] {
+  background: var(--paper-raised);
+  color: var(--ink-strong);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.wb-task-switch__tab:disabled {
+  cursor: wait;
+  color: var(--ink-faint);
+}
+
+.wb-task-switch__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--rule-strong);
+}
+
+.wb-task-switch__dot.is-done {
+  background: var(--accent);
+}
+
+.wb-source-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.wb-source-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.wb-source-year {
+  margin-left: 0.4em;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+.wb-source-genres {
+  display: inline-flex;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.wb-genre {
+  flex: none;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.wb-source-count {
+  flex: none;
+}
+
+.wb-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Two-tier studio transport bar: crisp readout above, unobstructed marker rail below. */
+.wb-dial-track {
+  padding-block: 0.45rem;
+}
+
+.wb-readout {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  max-width: min(16rem, 58vw);
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--rule-hair);
+  border-radius: var(--pt-radius-sm);
+  background: var(--paper-raised);
+  font-family: var(--font-mono);
+  font-size: var(--ds-fs-meta);
+  font-weight: var(--ds-fw-strong);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+
+.wb-readout input.wb-readout__jump {
+  width: 5ch;
+  min-height: 0;
+  margin: 0;
+  padding: 0 !important;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent-text) 35%, transparent);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: right !important;
+}
+
+.wb-readout__cycle {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+.wb-dial-anchor {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--ds-fs-micro);
+  font-weight: var(--ds-fw-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.wb-dial-ticks {
+  position: absolute;
+  inset: 0 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.wb-dial-tick {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.wb-dial-tick::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--tick, var(--ink-muted));
+}
+
+.wb-dial-tick[data-kind="review"] { --tick: var(--wb-cat-review); }
+.wb-dial-tick[data-kind="structure"] { --tick: var(--wb-cat-structure); }
+.wb-dial-tick[data-kind="suspect"] { --tick: var(--state-warning); }
+.wb-dial-tick[data-kind="screen"] { --tick: var(--wb-cat-screen); }
+.wb-dial-tick[data-kind="credit"] { --tick: var(--wb-cat-credit); }
+.wb-dial-tick[data-kind="sound"] { --tick: var(--wb-cat-sound); }
+.wb-dial-tick[data-kind="lyrics"] { --tick: color-mix(in srgb, var(--wb-cat-credit) 55%, var(--ink-strong)); }
+
+.wb-dial-tick.is-dim {
+  opacity: 0.45;
+}
+
+.wb-dial-tick::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 2px);
+  transform: translateX(-50%);
+  padding: 1px 4px;
+  border: 1px solid var(--rule-hair);
+  border-radius: 4px;
+  background: var(--paper-raised);
+  color: var(--ink-strong);
+  font-family: var(--font-sans, inherit);
+  font-size: var(--ds-fs-micro);
+  font-weight: var(--ds-fw-strong);
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wb-dial-tick:hover::after,
+.wb-dial-tick:focus-visible::after {
+  opacity: 1;
+}
+
+/* Provenance: struck + revised on one baseline; fill width, no tall stack, no empty right */
+.wb-cue__pair {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.wb-cue__pair > .wb-cue__was,
+.wb-cue__pair > .wb-cue__now {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: var(--ds-lh-tight);
+}
+
+.wb-cue__pair > .wb-cue__was {
+  flex: 0 1 42%;
+  max-width: 48%;
+}
+
+.wb-cue__pair > .wb-cue__now {
+  flex: 1 1 auto;
+}
+
+.wb-cue__pair-sep {
+  flex: none;
+  color: var(--ink-muted);
+  font-size: var(--ds-fs-micro);
+  opacity: 0.65;
+}
+
+.wb-row.is-editing {
+  z-index: 12;
+  overflow: visible;
+}
+
+.wb-cue {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wb-cue__now {
+  color: var(--ink-strong);
+  font-size: var(--ds-fs-head);
+  font-weight: 500;
+  line-height: var(--ds-lh-tight);
+  overflow-wrap: anywhere;
+}
+
+.wb-cue__sub {
+  margin-top: 2px;
+  color: var(--ink-body);
+  font-weight: 400;
+  font-size: var(--ds-fs-meta);
+  line-height: 1.45;
+}
+
+.wb-cue__was {
+  color: var(--ink-muted);
+  font-weight: 400;
+  line-height: 1.45;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  overflow-wrap: anywhere;
+}
+
+.wb-cue__was .wb-cue__sub {
+  color: var(--ink-muted);
+}
+
+/* Edit lives in the cue cell (in-flow). Absolute-below was clipped by list overflow. */
+.wb-edit-inline {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--rule-control);
+  border-radius: 8px;
+  background: var(--paper-raised);
+  box-shadow: var(--pt-elev-float);
+}
+
+.wb-edit-inline__was {
+  min-width: 0;
+  opacity: 0.85;
+}
+
+.wb-edit-inline .wb-line-edit__input {
+  width: 100%;
+}
+
+.wb-edit-inline__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wb-edit-inline__actions,
+.wb-edit-history {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Legacy absolute slot: keep the class inert so a leftover reference cannot float and get clipped. */
+.wb-edit-slot {
+  display: none;
+}
+
+.wb-edit-dock {
+  position: absolute;
+  right: 28px;
+  bottom: 10px;
+  z-index: 4;
+  padding: 4px;
+  border: 1px solid var(--rule-control);
+  border-radius: 8px;
+  background: var(--paper-raised);
+  box-shadow: var(--pt-elev-float);
+}
+
+/* Dialogue edit: field hugs the line; cancel/save stay on that row, flush right. */
+.wb-line-edit {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+}
+
+.wb-line-edit__fields {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  max-width: calc(100% - 9.5rem);
+}
+
+.wb-line-edit__input {
+  display: block;
+  box-sizing: border-box;
+  width: var(--wb-edit-w, 12em);
+  max-width: 100%;
+  min-width: 0;
+  border-radius: var(--pt-radius-md);
+  border: 1px solid var(--v4-line);
+  background: var(--v4-panel-muted);
+  padding: 0.3rem 0.7rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--v4-text);
+}
+
+.wb-line-edit__input--sub {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--v4-text-muted);
+}
+
+.wb-line-edit__input:focus {
+  border-color: var(--v4-accent);
+  background: var(--v4-accent-soft);
+  outline: none;
+}
+
+.wb-line-edit__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.wb-line-edit__actions .ui-action {
+  min-height: var(--ds-ctl-h-sm);
+}
+
+/* Marker rail */
+.wb-list-shell {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+.wb-list-shell__scroll {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.wb-rail {
+  flex: none;
+  width: 18px;
+  margin: 8px 6px 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  position: relative;
+  align-self: stretch;
+}
+
+.wb-rail__viewport {
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  border: 1.5px solid color-mix(in srgb, var(--ink-strong) 55%, transparent);
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.wb-rail__bk {
+  flex: 1 1 0;
+  min-height: 4px;
+  border-radius: 4px;
+  background: var(--v5-panel-muted);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+}
+
+.wb-rail__bk.l1 {
+  background: color-mix(in srgb, var(--c, var(--wb-cat-review)) 45%, var(--v5-panel));
+}
+
+.wb-rail__bk.l2 {
+  background: color-mix(in srgb, var(--c, var(--wb-cat-review)) 72%, var(--v5-panel));
+}
+
+.wb-rail__bk.l3 {
+  background: var(--c, var(--wb-cat-review));
+}
+
+.wb-rail__bk.done {
+  background: color-mix(in srgb, var(--wb-done) 22%, var(--v5-panel));
+}
+
+/* Overview drawer */
+.wb-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  background: var(--pt-scrim);
+}
+
+.wb-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(420px, 100%);
+  background: var(--v5-panel);
+  border-left: 1px solid var(--v5-line-strong);
+  box-shadow: var(--pt-elev-float);
+  z-index: 40;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.wb-drawer__hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--v5-line);
+}
+
+.wb-drawer__hd h2 {
+  font-size: 16px;
+  font-weight: var(--pt-weight-strong);
+  color: var(--ink-strong);
+}
+
+.wb-drawer .sec {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--v5-line);
+}
+
+.wb-drawer .sec h3 {
+  font-size: 14px;
+  font-weight: var(--pt-weight-strong);
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: var(--ink-strong);
+}
+
+.wb-drawer .sec h3 small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--v5-text-muted);
+}
+
+.wb-vit {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+@media (min-width: 380px) {
+  .wb-vit {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.wb-vit div {
+  background: var(--v5-panel-muted);
+  border-radius: var(--pt-radius-lg);
+  padding: 8px 10px;
+}
+
+.wb-vit b {
+  display: block;
+  font-size: 18px;
+  font-weight: var(--pt-weight-strong);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-strong);
+}
+
+.wb-vit span {
+  font-size: 11px;
+  color: var(--v5-text-muted);
+  white-space: nowrap;
+}
+
+.wb-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 88px;
+  padding-top: 8px;
+}
+
+.wb-chart__bar {
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in srgb, var(--ink-strong) 55%, var(--v5-panel-muted));
+}
+
+.wb-chart__bar.is-now {
+  background: var(--ink-strong);
+}
+
+.wb-form {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-strong);
+}
+
+.wb-form .row2 {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px dashed var(--v5-line);
+  padding: 3px 0;
+}
+
+.wb-form .row2 span:last-child {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pt-weight-strong);
+  white-space: nowrap;
+}
+
+.wb-form .src {
+  color: var(--v5-text-muted);
+  font-size: 11px;
+}
+
+.wb-note {
+  font-size: 11px;
+  color: var(--v5-text-muted);
+  margin-top: 6px;
+  line-height: 1.5;
+}
+
+.wb-peek {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 8px 8px;
+  padding: 8px 12px;
+  border-radius: var(--pt-radius-lg);
+  background: color-mix(in srgb, var(--wb-cat-screen) 8%, var(--v5-panel));
+  border: 1px solid color-mix(in srgb, var(--wb-cat-screen) 28%, transparent);
+  font-size: 13px;
+  color: var(--v5-text-muted);
+}
+
+.wb-peek .swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--wb-cat-screen);
+  flex: none;
+}
