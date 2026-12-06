@@ -1,7 +1,7 @@
 # About「隐私与版权」审阅稿
 
 > 对应页面：`app/about/page.tsx`  
-> 对照：`docs/LAUNCH_SECURITY.md`、`docs/FEEDBACK_EMAIL.md`、导入/工作台/反馈现实现  
+> 对照：`docs/LAUNCH_SECURITY.md`、导入/工作台现实现。这个快照不再投递反馈邮件。  
 > 用途：你微调「拟改」后回我落地；本文件不自动改页面  
 > 日期：2026-07-26
 

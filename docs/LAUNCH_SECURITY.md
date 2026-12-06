@@ -1,5 +1,9 @@
 # 上线安全清单
 
+> 这是托管线留下的历史清单。当前开源快照不部署 Cloudflare Pages，不接入 Web Analytics，也不内置反馈邮箱。TMDB 只用部署者自己的 `TMDB_API_KEY`。
+
+
+
 ## 已在代码中启用
 
 - TMDB Key 仅从 Cloudflare Pages 的 `TMDB_API_KEY` Secret 读取，客户端不接触密钥。
