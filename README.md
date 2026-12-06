@@ -45,7 +45,7 @@ Node.js 20 or newer is enough on `main`.
 
 ## Self-host on Cloudflare Pages
 
-This branch deploys to Cloudflare Pages. `@cloudflare/next-on-pages` writes its bundle to `.vercel/output/static`, which is the artifact directory Wrangler expects, and Wrangler uploads that directory. The `.vercel/` name is build output. It is gitignored. Hosting stays on Cloudflare Pages.
+You can self-host this branch on your own Cloudflare Pages project. `@cloudflare/next-on-pages` writes its bundle to `.vercel/output/static`, which is the artifact directory Wrangler expects, and Wrangler uploads that directory. The `.vercel/` name is build output. It is gitignored. Hosting stays on Cloudflare Pages.
 
 ```bash
 npm ci --legacy-peer-deps
@@ -60,16 +60,9 @@ npx wrangler login
 npm run deploy:pages
 ```
 
-`npm run deploy:pages` uploads to a Pages project named `saikosubstudio`. If that name is already taken, change `--project-name` in `package.json`.
+`npm run deploy:pages` uploads to a Pages project named `saikosubstudio` on your own Cloudflare account. Change `--project-name` in `package.json` if you want a different name.
 
-This branch includes `.github/workflows/deploy.yml`. A push to `main` runs it. The workflow needs a repository secret named `CLOUDFLARE_API_TOKEN` with:
-
-- User → User Details → Read
-- Account → Cloudflare Pages → Edit, scoped to the account that owns the project
-
-`CLOUDFLARE_ACCOUNT_ID` is optional. Create tokens at [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens).
-
-That workflow publishes **this branch** to the Pages project `saikosubstudio`. The live demo at [dualsubs.quest](https://dualsubs.quest) is built from `cf-pages-hosted`.
+Pushes to `main` are not deployed. Production is the Cloudflare Worker built from `cf-pages-hosted`.
 
 ## Branches
 
