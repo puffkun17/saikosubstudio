@@ -1,0 +1,2801 @@
+/* Noto Serif SC + Geist are linked from each HTML entry (<link>), not @import: bundlers try to resolve public/ URLs. */
+@import "tailwindcss";
+@import "./paper-tokens.css";
+@import "./homepage-hero.css";
+
+/*
+ * 字体（DESIGN.md §4）：
+ * - UI / 字幕：Geist Sans 在前（英文、数字在 Mac/Windows 一致），中文回退到 PingFang / 雅黑。
+ * - 时间码 / 数值：Geist Mono。
+ * - 片名（只用于标题）：自托管思源宋体（Noto Serif SC）。
+ * 字体都在 public/fonts（自托管），CSP font-src 仍只有 'self'，不用第三方 CDN。许可证见 docs/FONT_LICENSES.md。
+ */
+@theme {
+  --font-sans: var(--pt-font-ui);
+  --font-serif: var(--pt-font-title);
+  --font-mono: var(--pt-font-mono);
+  /* Accent / dark @theme 伪名已删（EP-0.1 TOKEN-001/002）；颜色只走 paper-tokens.css。 */
+
+  /* One readable scale: annotation 13, control 15, body 16, headings 18-24. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+}
+
+:root {
+  /*
+   * SaikoSubStudio · Paper Ledger 接线层
+   * 真实取值在 ./paper-tokens.css（--paper-* / --ink-* / --rule-* / --accent-* / --state-* / --pt-*）。
+   * 这里只保留旧名（--v5-* / --v4-* / --surface-* / --tray-* / --radius-* / --type-* / --space-*）作为别名，
+   * 组件里的用法不变。映射表：docs/design/token-mapping.md。旧 Ridgeline 值见 docs/design-archive/DESIGN.md。
+   */
+
+  /* Language identity faces（BADGE-004）— 组件只引 var(--lang-*-face/ink/mark) */
+  --lang-zh-cn-face: #C9A430;
+  --lang-zh-cn-ink: #241C06;
+  --lang-zh-tw-face: #3D9E5F;
+  --lang-zh-tw-ink: #F2FFF6;
+  --lang-zh-face: #B8952A;
+  --lang-zh-ink: #241C06;
+  --lang-en-face: #6D6A63;
+  --lang-en-ink: #F3EBE2;
+  --lang-ja-face: #C45A8A;
+  --lang-ja-ink: #FFF7FA;
+  --lang-ko-face: #8B6B4A;
+  --lang-ko-ink: #FFF8F2;
+  --lang-fr-face: #5F7A6A;
+  --lang-fr-ink: #F5FAF7;
+  --lang-es-face: #9B5A6F;
+  --lang-es-ink: #FFF5F8;
+  --lang-latin-face: #7A756C;
+  --lang-latin-ink: #F3EBE2;
+  --lang-bilingual-face: #3A342E;
+  --lang-bilingual-ink: #E8C547;
+  --lang-commentary-face: #5C5650;
+  --lang-commentary-ink: #F3EBE2;
+  --lang-unknown-face: #847C70;
+  --lang-unknown-ink: #F5F1EA;
+
+  /* File format Adobe-like faces（ICON-004）— 业务禁止覆盖 fill */
+  --fmt-srt-face: #3D8B7A;
+  --fmt-srt-fold: #2F7060;
+  --fmt-ass-face: #8A6FC0;
+  --fmt-ass-fold: #7157A6;
+  --fmt-zip-face: #C07A42;
+  --fmt-zip-fold: #A46332;
+  --fmt-rar-face: #C9646B;
+  --fmt-rar-fold: #AC4E56;
+  --fmt-7z-face: #7A80B8;
+  --fmt-7z-fold: #62689E;
+  --fmt-folder-face: #B8934A;
+  --fmt-folder-fold: #9A7838;
+  --fmt-unknown-face: #857D72;
+  --fmt-unknown-fold: #6B655B;
+  --fmt-ink: #FFFFFF;
+
+  /*
+   * Radius：按 Paper Ledger 用途收敛（按钮/控件 6 · 面板/卡片/菜单 8 · 对话框上限 12）。
+   * Tailwind 的 rounded-sm/md/lg/xl/2xl 也读这些变量，所以这里同时决定 Tailwind 圆角。
+   * 面板上原来写 --radius-md、控件上原来写 --radius-lg 的地方已逐处改成 --pt-radius-*。
+   */
+  --radius-xs: var(--pt-radius-xs);
+  --radius-sm: var(--pt-radius-md);
+  --radius-md: var(--pt-radius-md);
+  --radius-lg: var(--pt-radius-lg);
+  --radius-xl: var(--pt-radius-lg);
+  --radius-2xl: var(--pt-radius-xl);
+  --radius-pill: var(--pt-radius-pill);
+  --v5-radius-panel: var(--pt-radius-lg);
+  --v5-radius-control: var(--pt-radius-md);
+
+  --v5-ease: var(--motion-ease-out);
+  --v5-dur-fast: var(--motion-fast);
+  --v5-dur: var(--motion-base);
+  --v5-dur-slow: var(--motion-slow);
+  --v4-ease: var(--v5-ease);
+  --v4-dur-fast: var(--v5-dur-fast);
+  --v4-dur: var(--v5-dur);
+  --v4-dur-slow: var(--v5-dur-slow);
+
+  /* Twin trays: top nav + bottom ops deck. */
+  --tray-h: 60px;
+  /* Info bar under top tray; 0 when idle (set by WorkflowChrome). */
+  --info-bar-h: 0px;
+
+  /* Type scale → --pt-size-*（同值）。 */
+  --type-caption: var(--pt-size-meta);    /* 13 */
+  --type-control: var(--pt-size-control); /* 15 */
+  --type-body: var(--pt-size-body);       /* 16 */
+  --type-title: var(--pt-size-title);     /* 18 */
+  --type-display: var(--pt-size-display); /* 24 */
+  --tracking-eyebrow: 0.06em;
+  --tracking-eyebrow-wide: 0.08em;
+
+  /* Spacing ladder → --pt-space-*（同值，4 基准）。 */
+  --space-1: var(--pt-space-1);
+  --space-2: var(--pt-space-2);
+  --space-3: var(--pt-space-3);
+  --space-4: var(--pt-space-4);
+  --space-5: var(--pt-space-5);
+  --space-6: var(--pt-space-6);
+  --space-7: var(--pt-space-7);
+  --space-panel: var(--pt-space-4);
+  --space-copy: var(--pt-space-5);
+
+  /* Stacking: nav < dim scrim < dropdown < feedback < overlay/modal. Never mount modals inside nav. */
+  --z-raised: 10;
+  --z-nav: 50;
+  /* 关灯模式遮罩：盖住双托盘与工作区，但让位于 dropdown/feedback/modal。 */
+  --z-dim: 60;
+  --z-dim-stage: 70;
+  --z-dropdown: 80;
+  --z-feedback: 90;
+  --z-overlay: 200;
+  --z-modal: 210;
+
+  /* Theater 局部叠层（相对主区）：L0 舞台 < L1 样式。导出菜单 Portal 用 --z-dropdown，高于样式。 */
+  --z-theater-stage: 1;
+  --z-theater-style: 20;
+  /* 播放条外高 + 舞台底 padding（xl:p-6）写死档；抽屉 bottom 让出，禁止每帧测量。布局尺寸，不进 --pt-*。 */
+  --theater-deck-h: 5.25rem;
+}
+
+/*
+ * 颜色别名在 :root 和每个 [data-paper] 局部表面上都声明一次：
+ * 自定义属性在声明处解析，只写在 :root 的别名进不了 theater / sheet 作用域。
+ */
+:root,
+[data-paper] {
+  /* 旧三原色名：cream → 纸，orange → 酒红。旧 green 别名已删，原用处直接写 --ink-strong。 */
+  --v5-cream: var(--paper-desk);
+  --v5-orange: var(--accent);
+  --v5-orange-strong: var(--accent-text);
+  --v5-orange-deep: var(--accent-press);
+
+  --background: var(--v4-canvas);
+  --foreground: var(--ink-strong);
+
+  --v5-canvas: var(--paper-desk);
+  --v5-canvas-raised: var(--paper-sheet);
+  --v5-panel: var(--paper-sheet);
+  --v5-panel-raised: var(--paper-raised);
+  --v5-panel-muted: var(--paper-sunken);
+  --v5-line: var(--rule-hair);
+  --v5-line-strong: var(--rule-strong);
+  --v5-text: var(--ink-strong);
+  --v5-text-muted: var(--ink-muted);
+  /* faint 并入 muted：所有还在用 faint 的地方都承载文字。 */
+  --v5-text-faint: var(--ink-muted);
+  --v5-accent: var(--accent);
+  --v5-accent-strong: var(--accent-text);
+  --v5-accent-soft: var(--accent-soft);
+  --v5-accent-ink: var(--accent-ink);
+  --v5-danger: var(--state-danger);
+  --v5-warning: var(--state-warning);
+  --v5-desk-glow: transparent;
+
+  /* Elevation & card system: Cinema Studio subtle physical lift on desktop surfaces. */
+  --elevation-0: var(--studio-elev-card);
+  --elevation-1: var(--studio-elev-hover);
+  --elevation-2: var(--pt-elev-float);
+  --elevation-3: var(--pt-elev-modal);
+  --elevation-1-dim: none;
+  --elevation-2-dim: var(--pt-elev-float);
+  --elevation-3-dim: var(--pt-elev-modal);
+  --glow-accent: none;
+  --glow-cta: none;
+
+  --surface-text: var(--ink-strong);
+  --surface-text-muted: var(--ink-muted);
+  --surface-text-faint: var(--ink-muted);
+  --surface-line: var(--rule-hair);
+  --surface-line-strong: var(--rule-strong);
+
+  /* Compat aliases — prefer the paper tokens in new code. */
+  --v4-canvas: var(--v5-canvas);
+  --v4-canvas-raised: var(--v5-canvas-raised);
+  --v4-panel: var(--v5-panel);
+  --v4-panel-raised: var(--v5-panel-raised);
+  --v4-panel-muted: var(--v5-panel-muted);
+  --v4-line: var(--surface-line);
+  --v4-line-strong: var(--surface-line-strong);
+  --v4-text: var(--surface-text);
+  --v4-text-muted: var(--surface-text-muted);
+  --v4-text-faint: var(--ink-muted);
+  --v4-accent: var(--v5-accent);
+  --v4-accent-strong: var(--v5-accent-strong);
+  --v4-accent-soft: var(--v5-accent-soft);
+  --v4-accent-ink: var(--v5-accent-ink);
+  --v4-danger: var(--v5-danger);
+  --v4-warning: var(--v5-warning);
+  --v4-desk-glow: transparent;
+
+  /* 托盘墨：托盘是纸面（sunken），直接用默认墨色。 */
+  --tray-ink: var(--ink-strong);
+  --tray-ink-soft: var(--ink-body);
+  --tray-ink-muted: var(--ink-muted);
+  --tray-ink-faint: var(--ink-muted);
+  --tray-line: var(--rule-hair);
+  --tray-line-soft: var(--rule-hair);
+  --tray-line-strong: var(--rule-strong);
+  /* 托盘控件边：sunken 上 --rule-control 只有 2.93:1，换深一档（4.11:1），见 contrast.py [tray]。 */
+  --tray-line-control: var(--ink-placeholder);
+  --tray-fill: var(--paper-raised);
+  --tray-fill-soft: var(--paper-sunken);
+  --tray-fill-hover: var(--paper-raised);
+}
+
+html {
+  font-size: calc(16px * var(--site-scale, 1));
+  height: 100%;
+  overflow: hidden;
+  /* 奶油底默认走亚像素渲染：思源黑体 VF + antialiased 会发虚发灰。 */
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+  text-rendering: optimizeLegibility;
+  font-synthesis: none;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "tnum" "palt";
+  line-height: 1.55;
+  font-weight: 450;
+}
+
+.app-canvas {
+  color: var(--v4-text);
+  background: var(--v4-canvas);
+}
+
+.app-workspace {
+  color: var(--v4-text);
+  background: transparent;
+}
+
+/* 思源宋体 display：仅片名（片源名 / TMDB 结果标题）。只有 500/700 字重，用 500（DESIGN.md §4）。 */
+.font-display {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+/* 片名旁白 / 剧情简介等片源散文。宋体只用于标题，所以这里走 UI 字体，类名保留。 */
+.prose-serif {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.8;
+}
+
+.v4-panel {
+  border: 1px solid var(--v4-line);
+  border-radius: var(--studio-radius-card);
+  background: var(--v4-panel);
+  box-shadow: var(--elevation-0);
+}
+
+/* Twin trays: crisp studio bands without seams against the workflow info bar. */
+.system-tray--top,
+.system-tray--bottom {
+  box-sizing: border-box;
+  background: var(--paper-sunken);
+  border-color: var(--rule-hair);
+  color: var(--ink-strong);
+  backdrop-filter: none;
+}
+
+.system-tray--top .soft-log-marquee__text,
+.system-tray--bottom .soft-log-marquee__text {
+  color: var(--ink-muted);
+}
+
+.system-tray__ctrl {
+  border: 1px solid var(--tray-line-control);
+  background: var(--tray-fill);
+  color: var(--tray-ink-soft);
+}
+
+.system-tray__ctrl:hover {
+  border-color: var(--ink-muted);
+  background: var(--tray-fill-hover);
+  color: var(--tray-ink);
+}
+
+.system-tray__accent {
+  color: var(--accent-text);
+}
+
+/* Narrow chrome (≤843): keep scale − / 100% / + compact; LOCAL label may hide elsewhere. */
+@media (max-width: 843px) {
+  .system-tray__scale {
+    padding-inline: 0;
+  }
+
+  .system-tray__scale-pct {
+    min-width: 2.4rem;
+    font-size: var(--ds-fs-meta);
+  }
+
+  /* Bottom workflow segments: readable labels, ≥44px targets */
+  .system-tray__workflow-seg {
+    min-height: 2.75rem; /* 44px */
+  }
+
+  .system-tray__workflow-bar {
+    min-width: 0;
+  }
+}
+
+/* Local surfaces (DESIGN.md §3.7). Token values live in paper-tokens.css; the alias block above re-resolves per scope. */
+/* Style drawer & light panels: back to light paper even when nested in a dark surface. */
+[data-paper="sheet"] {
+  color: var(--ink-strong);
+  background: var(--v4-canvas);
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+}
+
+/* Lights-off stage: near-black warm grey (set on the stage while lights are off). */
+[data-paper="theater"] {
+  color: var(--ink-strong);
+}
+
+.lights-off-exit-tip {
+  /* Above dim scrim; tip is informational only (pointer-events none in markup). */
+  max-width: min(22rem, calc(100vw - 2rem));
+  text-align: center;
+}
+
+/* Shared handoff stage: empty + queue share one field — no panel hard-cut. */
+.ingest-stage {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
+  transition:
+    max-width var(--v4-dur-slow) var(--v4-ease),
+    padding var(--v4-dur) var(--v4-ease);
+}
+
+.ingest-stage.has-queue {
+  max-width: min(48rem, 100%);
+}
+
+@media (min-width: 1024px) {
+  .ingest-stage.has-queue {
+    max-width: min(56rem, 92vw);
+  }
+
+  .ingest-halo-tree {
+    margin-left: 1.35rem;
+    padding-left: 1.6rem;
+  }
+
+  .ingest-halo-leaf::before {
+    left: -1.6rem;
+    width: 1rem;
+  }
+}
+
+/* 空态：本机添加落点面（文件/文件夹等权）— idle 即可见拖放井（桌面） */
+.ingest-stage.is-empty {
+  width: 100%;
+  max-width: none;
+  flex: 1 1 auto;
+  min-height: min(32rem, calc(100vh - 10.5rem));
+  display: flex;
+  flex-direction: column;
+  margin-inline: 0;
+  /* 奶油边与虚线井之间留缝，冷眼读成 inset drop well */
+  padding: clamp(0.65rem, 1.4vw, 1rem);
+}
+
+.ingest-drop-zone--empty {
+  min-height: 0;
+}
+
+/* Workflow gate: quietly draw the eye back to the drop well (not a flash toast). */
+.ingest-drop-zone[data-gate-hint='true'] .ingest-local-add {
+  border-color: var(--accent);
+  transition: border-color var(--motion-base) var(--v5-ease);
+}
+
+/* Hover：虚线加深，仍低于 dragging（仅桌面拖放示意） */
+.ingest-stage.is-empty:not(.ingest-stage--tap-first):hover:not(.is-dragging) .ingest-local-add {
+  border-color: var(--rule-control);
+  background: var(--paper-raised);
+}
+
+.ingest-stage.is-empty:not(.ingest-stage--tap-first).is-dragging .ingest-local-add {
+  border-color: var(--accent);
+  border-style: dashed;
+  background: var(--accent-soft);
+}
+
+.ingest-stage.is-empty.is-accepting .ingest-local-add {
+  animation: ingestAbsorb 240ms var(--v5-ease) 1;
+  border-color: var(--accent);
+}
+
+/* 收下文件：一次淡底闪现（不扩散光圈）。 */
+@keyframes ingestAbsorb {
+  0% {
+    background-color: var(--accent-soft);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ingest-stage.is-empty.is-accepting .ingest-local-add {
+    animation: none;
+    opacity: 0.55;
+  }
+}
+
+/* Archive children: soft spine + stubs instead of file-explorer L-lines. */
+.ingest-halo-tree {
+  position: relative;
+  margin-left: 1.05rem;
+  padding-left: 1.35rem;
+}
+
+.ingest-halo-tree::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.15rem;
+  bottom: 0.85rem;
+  width: 2px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--v4-accent) 58%, transparent),
+    color-mix(in srgb, var(--v4-line-strong) 55%, transparent) 72%,
+    transparent
+  );
+  /* 树杈打开：主干先自上而下生长 */
+  transform-origin: top;
+  animation: treeSpineGrow 480ms var(--v5-ease) both;
+}
+
+@keyframes treeSpineGrow {
+  from {
+    transform: scaleY(0);
+    opacity: 0.3;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.ingest-halo-leaf {
+  position: relative;
+}
+
+.ingest-halo-leaf::before {
+  content: "";
+  position: absolute;
+  left: -1.35rem;
+  top: 50%;
+  width: 0.85rem;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  transform: translateY(-50%);
+  background: color-mix(in srgb, var(--v4-accent) 40%, var(--v4-line-strong));
+  opacity: 0.85;
+  /* 叶枝随后逐条抽出（--leaf-delay 由条目错峰节奏注入） */
+  transform-origin: left;
+  animation: treeStubExtend 260ms var(--v5-ease) both;
+  animation-delay: var(--leaf-delay, 60ms);
+}
+
+@keyframes treeStubExtend {
+  from {
+    transform: translateY(-50%) scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(-50%) scaleX(1);
+    opacity: 0.85;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ingest-halo-tree::before,
+  .ingest-halo-leaf::before {
+    animation: none;
+  }
+}
+
+.ingest-halo-root {
+  position: relative;
+}
+
+/*
+ * Toast dock (Fluent Toast usage → our tokens).
+ * Mobile: above bottom tab bar, centered. Desktop: bottom-right corner.
+ * Soft info/success also flip in SoftLogMarquee (bottom tray).
+ */
+.feedback-dock {
+  pointer-events: none;
+  position: fixed;
+  bottom: calc(var(--tray-h) + 0.75rem + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  z-index: var(--z-feedback);
+  display: flex;
+  width: min(24rem, calc(100vw - 2rem));
+  transform: translateX(-50%);
+  flex-direction: column-reverse;
+  gap: 0.5rem;
+}
+
+@media (min-width: 844px) {
+  .feedback-dock {
+    left: auto;
+    right: 1rem;
+    bottom: calc(var(--tray-h) + 1rem);
+    width: min(22rem, calc(100vw - 2rem));
+    transform: none;
+  }
+}
+
+/* Gate: briefly pulse the add-files CTAs (toast carries the copy). */
+.ingest-local-add__entry[data-gate-cta='true'],
+[data-ingest-add-cta][data-gate-cta='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* PWA update notice: small, corner-anchored, never blocks the workspace. */
+.sw-update-notice {
+  pointer-events: none;
+  position: fixed;
+  right: 1rem;
+  bottom: calc(var(--tray-h) + 0.75rem);
+  z-index: var(--z-feedback);
+  width: min(20rem, calc(100vw - 2rem));
+  color: var(--v4-text);
+}
+
+@media (min-width: 768px) {
+  .sw-update-notice {
+    bottom: calc(var(--tray-h) + 1rem);
+  }
+}
+
+.workflow-info-bar {
+  position: fixed;
+  top: var(--tray-h);
+  left: 0;
+  right: 0;
+  z-index: calc(var(--z-nav) - 1);
+  height: var(--info-bar-h);
+  border-top: 0;
+  border-bottom: 1px solid var(--v4-line);
+  background: var(--v4-canvas-raised);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink-strong) 3%, transparent);
+}
+
+.workflow-info-bar__inner {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.85rem 0.55rem 1rem;
+}
+
+/* 年份是次级元数据：紧贴片名，更小、更静，不跟片名抢等宽槽。 */
+.workflow-info-bar__title {
+  min-width: 0;
+}
+
+/* Act 2：任务轨占主位，片源行让位并先被挤掉。任务名不设硬 max-width。 */
+.workflow-info-bar__identity {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.workflow-info-bar__source {
+  flex: 1 1 0;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Identity stays on the left. Status/settings sit in their own slot; only actions occupy the right cluster. */
+.workflow-info-bar__end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.workflow-info-bar__status {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.workflow-info-bar__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.workflow-info-bar__actions.has-status {
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--v4-line);
+}
+
+.workflow-info-bar__year {
+  flex: none;
+  margin-left: 0.4em;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: 0;
+  line-height: 1;
+  color: var(--ink-muted);
+}
+
+@media (min-width: 768px) {
+  .workflow-info-bar__inner {
+    gap: 1rem;
+    padding: 0.6rem 1.1rem 0.6rem 1.25rem;
+  }
+
+  .workflow-info-bar__year {
+    font-size: 13px;
+  }
+}
+
+.soft-log-marquee {
+  min-width: 0;
+  max-width: min(36rem, 52vw);
+  overflow: hidden;
+  height: 1.35rem;
+}
+
+.soft-log-marquee__text {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  line-height: 1.35rem;
+  color: var(--v4-text-muted);
+}
+
+/* 底栏工序甲板：字号抬高、少留白；当前步用更大甜甜圈呼吸 */
+.bottom-status-deck {
+  max-width: min(48rem, 68vw);
+}
+
+.bottom-status-deck__card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.15rem;
+  min-height: 0;
+  padding-block: 0.1rem;
+}
+
+.bottom-status-deck__title {
+  margin: 0;
+  font-size: var(--type-control);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.005em;
+  color: var(--ink-strong);
+}
+
+.bottom-status-deck__meta {
+  font-size: var(--type-caption);
+  line-height: 1.15;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.bottom-status-deck__steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  gap: 0.7rem;
+}
+
+.bottom-status-deck__step {
+  white-space: nowrap;
+  gap: 0.35rem;
+}
+
+.bottom-status-deck__dot {
+  position: relative;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid currentColor;
+  background: transparent;
+  flex-shrink: 0;
+}
+
+.bottom-status-deck__step.is-done {
+  color: var(--tray-ink-soft);
+}
+
+.bottom-status-deck__step.is-done .bottom-status-deck__dot {
+  background: var(--accent-text);
+  border-color: var(--accent-text);
+}
+
+.bottom-status-deck__step.is-active {
+  color: var(--v5-orange-strong);
+  font-weight: 600;
+}
+
+.bottom-status-deck__step.is-active .bottom-status-deck__dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  background: var(--accent-text);
+  border-color: var(--accent-text);
+}
+
+/* 当前步外圈甜甜圈：更大、更清晰，替代原先几乎看不见的淡环 */
+.bottom-status-deck__step.is-active .bottom-status-deck__dot::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--rule-strong);
+  border-top-color: var(--accent-text);
+  border-right-color: var(--accent-text);
+  animation: bottomStatusSpin 0.9s linear infinite;
+}
+
+.bottom-status-deck__step.is-pending {
+  color: var(--tray-ink-faint);
+}
+
+.bottom-status-deck__subtitle {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+@keyframes bottomStatusSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-status-deck__step.is-active .bottom-status-deck__dot::after {
+    animation: none;
+    border-color: var(--accent-text);
+  }
+}
+
+/* 导入整理中：本机处理甜甜圈 */
+.ingest-local-spinner {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-pill);
+  border: 3.5px solid color-mix(in srgb, var(--v4-line-strong) 55%, transparent);
+  border-top-color: var(--v4-accent);
+  border-right-color: color-mix(in srgb, var(--v4-accent) 55%, transparent);
+  animation: ingestLocalSpin 0.85s linear infinite;
+}
+
+@keyframes ingestLocalSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ingest-local-spinner {
+    animation: none;
+    border-color: color-mix(in srgb, var(--v4-accent) 45%, transparent);
+    border-top-color: var(--v4-accent);
+  }
+}
+
+/* 匹配影片等不到结果：停转，换成静止的状态圈 */
+.ingest-local-static {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-pill);
+  border: 3.5px solid color-mix(in srgb, var(--v4-line-strong) 55%, transparent);
+  color: var(--ink-muted);
+}
+
+/*
+ * Local add — 导入空态（单面奶油舞台）
+ * 语义：仅本机。动词统一为「添加」。
+ *
+ * 桌面（细指针 / 可悬停）：
+ *   Upload 示意 → 主句 → 「拖到此处」主 / 点选从句 + 隐私
+ *   → 横排等权「选择文件 | 选择文件夹」；idle 即虚线拖放井。
+ *
+ * 触控主设备 / 窄屏粗指针（见下方 TAP-FIRST 规则）：
+ *   无 Upload、无虚线拖放隐喻、无「拖到此处」；点选入口为唯一明显路径。
+ */
+.ingest-local-add {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+  width: 100%;
+  min-height: inherit;
+  margin: 0;
+  /* 略增内边距，空态读成 drop well 而非贴在奶油上的字+钮 */
+  padding: clamp(var(--space-7), 10vh, 5.75rem) clamp(var(--space-5), 4vw, var(--space-7));
+  text-align: center;
+  border-radius: var(--pt-radius-lg);
+  /* Idle：控件边界色的实色虚线（≥3:1，贴纸面也看得见） */
+  border: 2px dashed var(--rule-control);
+  background: var(--paper-sheet);
+  box-shadow: none;
+  transition:
+    border-color var(--v4-dur) var(--v4-ease),
+    background var(--v4-dur) var(--v4-ease),
+    box-shadow var(--v4-dur) var(--v4-ease);
+}
+
+.ingest-local-add__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 28rem;
+}
+
+.ingest-local-add__cue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--space-3);
+  color: var(--ink-muted);
+}
+
+.ingest-local-add__cue-icon {
+  display: block;
+  opacity: 1;
+}
+
+.ingest-stage.is-empty.is-dragging .ingest-local-add__cue {
+  color: var(--v4-accent-strong);
+}
+
+.ingest-local-add__title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: clamp(1.85rem, 3.8vw, 2.4rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--v4-text);
+}
+
+.ingest-local-add__hint {
+  margin: var(--space-3) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--v4-text-muted);
+}
+
+/* 「拖到此处」视觉主；点选从句保持次要（同一短语内无额外 gap） */
+.ingest-local-add__hint-lead {
+  display: inline;
+}
+
+.ingest-local-add__hint-drag {
+  font-weight: 700;
+  color: var(--v4-text);
+}
+
+.ingest-local-add__hint-click {
+  font-weight: 500;
+  color: var(--v4-text-faint);
+}
+
+.ingest-local-add__hint-tap {
+  font-weight: 500;
+  color: var(--v4-text-muted);
+}
+
+.ingest-local-add__dot {
+  color: var(--v4-text-faint);
+}
+
+.ingest-local-add__privacy {
+  color: var(--v4-text-faint);
+}
+
+.ingest-local-add__entries {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: var(--space-2);
+  width: min(100%, 24rem);
+  transition: opacity var(--v4-dur) var(--v4-ease);
+}
+
+.ingest-local-add__entries.is-dimmed {
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+/* 等权入口：横排描边按钮，禁止一主一次、禁止高方砖卡片 */
+.ingest-local-add__entry.ui-action {
+  flex: 1 1 0;
+  min-width: 8.75rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 1rem;
+  font-size: 0.875rem;
+  border-color: var(--rule-control);
+  background: var(--paper-raised);
+  box-shadow: none;
+}
+
+.ingest-local-add__entry.ui-action:hover {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+
+.ingest-local-add__entry-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  color: var(--v4-accent-strong);
+}
+
+.ingest-local-add__formats {
+  position: absolute;
+  right: clamp(var(--space-4), 3vw, var(--space-6));
+  bottom: clamp(var(--space-4), 3vh, var(--space-5));
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  color: var(--v4-text-faint);
+  pointer-events: none;
+  user-select: none;
+}
+
+/*
+ * TAP-FIRST（触控主 / 窄屏粗指针）：去掉拖放引导。
+ * 匹配：`(hover: none) and (pointer: coarse)`，或 `(max-width: 768px) and (pointer: coarse)`。
+ * 细指针设备（含部分 iPad）不命中，保留桌面虚线井 + Upload +「拖到此处」。
+ * JS 用同一 media query 切换文案，并挂 `.ingest-stage--tap-first`。
+ */
+@media (hover: none) and (pointer: coarse), (max-width: 768px) and (pointer: coarse) {
+  .ingest-stage.is-empty {
+    /* 奶油舞台仍在，但不留「inset drop well」缝 */
+    padding: 0;
+  }
+
+  .ingest-stage.is-empty .ingest-local-add {
+    border: none;
+    background: var(--paper-sheet);
+  }
+
+  .ingest-stage.is-empty:hover:not(.is-dragging) .ingest-local-add,
+  .ingest-stage.is-empty.is-dragging .ingest-local-add {
+    border: none;
+    background: var(--paper-sheet);
+  }
+
+  .ingest-local-add__cue {
+    display: none;
+  }
+}
+
+/* JS class：与上列媒体条件对齐，防 hydration 前闪一下虚线井 */
+.ingest-stage--tap-first.is-empty {
+  padding: 0;
+}
+
+.ingest-stage--tap-first.is-empty .ingest-local-add {
+  border: none;
+  background: var(--paper-sheet);
+}
+
+.ingest-stage--tap-first.is-empty:hover .ingest-local-add,
+.ingest-stage--tap-first.is-empty.is-dragging .ingest-local-add {
+  border: none;
+  background: var(--paper-sheet);
+}
+
+.ingest-stage--tap-first .ingest-local-add__cue {
+  display: none;
+}
+
+/*
+ * Affordance taxonomy — keep visually distinct:
+ *   A .ui-meta*          静态信息（不可点）
+ *   B InfoHint ⓘ         tip / hover 说明
+ *   C .ui-action--info   信息入口（开抽屉/概览；非流程推进）
+ *   D .wb-pill / .ds-chip 数据筛选软选（accent-soft，非酒红实心）
+ *   E .ui-action*        动作（改内容 / 推进流程）；主前进用 --solid
+ *   .ui-choice*          同级可选项（确认选中，不跳页）
+ */
+
+/* —— Meta: plain type, no box, no hover affordance —— */
+.ui-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--v4-text-muted);
+  white-space: nowrap;
+}
+
+.ui-meta--key {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--v4-accent-strong);
+}
+
+.ui-meta-row {
+  margin: 0;
+  min-width: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  color: var(--v4-text-faint);
+}
+
+/* Genre / category badges — static ink chips (not interactive) */
+.ui-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.ui-tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border: 1px solid var(--rule-hair);
+  border-radius: var(--pt-radius-sm);
+  background: var(--paper-sunken);
+  padding: 0.15rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  color: var(--ink-body);
+  white-space: nowrap;
+}
+
+/* Rating row — brand + score; room for TMDB / IMDb / 豆瓣 etc. */
+.ui-rating-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.75rem 1rem;
+  min-height: 1.25rem;
+}
+
+.ui-rating {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ui-rating__brand {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: var(--tracking-eyebrow-wide);
+  line-height: 1;
+  color: var(--v4-text-faint);
+  text-transform: uppercase;
+}
+
+.ui-rating__score {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--v4-text);
+}
+
+.ui-rating--empty {
+  opacity: 0.45;
+}
+
+.ui-rating--empty .ui-rating__score {
+  font-weight: 500;
+  color: var(--v4-text-faint);
+}
+
+/* Legacy alias: chips are meta now, not boxed pills */
+.rd-chip,
+.rd-chip--tight {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--v4-text-muted);
+  white-space: nowrap;
+}
+
+/* —— Choice: peer options in a quiet track —— */
+.ui-choice-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border-radius: var(--pt-radius-lg);
+  border: 1px solid var(--v4-line);
+  background: var(--v4-panel-muted);
+}
+
+.ui-choice-group.w-full {
+  display: flex;
+  width: 100%;
+}
+
+.ui-choice {
+  display: inline-flex;
+  min-height: 2rem;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border: 1px solid transparent;
+  border-radius: var(--pt-radius-md);
+  background: transparent;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--v4-text-muted);
+  transition:
+    color var(--v4-dur-fast) var(--v4-ease),
+    background-color var(--v4-dur-fast) var(--v4-ease),
+    border-color var(--v4-dur-fast) var(--v4-ease);
+}
+
+.ui-choice:hover {
+  color: var(--v4-text);
+  background: color-mix(in srgb, var(--v4-panel-raised) 70%, transparent);
+}
+
+.ui-choice--on,
+.ui-choice[aria-pressed="true"] {
+  border-color: var(--accent-line);
+  background: var(--v4-panel-raised);
+  color: var(--accent-text);
+}
+
+.ui-choice:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+/* —— Action: commits / mutates / opens flow —— */
+.ui-action {
+  display: inline-flex;
+  min-height: 2.25rem; /* md 36 */
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border: 1px solid color-mix(in srgb, var(--v4-accent) 42%, transparent);
+  border-radius: var(--pt-radius-md);
+  background: var(--v4-accent-soft);
+  padding: 0.4rem 0.85rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--v4-accent-strong);
+  transition:
+    color var(--v4-dur-fast) var(--v4-ease),
+    background-color var(--v4-dur-fast) var(--v4-ease),
+    border-color var(--v4-dur-fast) var(--v4-ease),
+    opacity var(--v4-dur-fast) var(--v4-ease);
+}
+
+.ui-action:hover {
+  border-color: color-mix(in srgb, var(--v4-accent) 65%, transparent);
+  background: color-mix(in srgb, var(--v4-accent) 22%, transparent);
+}
+
+.ui-action:active {
+  background: color-mix(in srgb, var(--v4-accent) 30%, var(--paper-sheet));
+}
+
+/* 就绪的主确认：实心酒红，压过段控件的淡选中。 */
+.ui-action--solid {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.ui-action--solid:hover {
+  border-color: transparent;
+  background: var(--accent-hover);
+  color: var(--accent-ink);
+}
+
+.ui-action--solid:active {
+  border-color: transparent;
+  background: var(--accent-press);
+  color: var(--accent-ink);
+}
+
+/* 导入动作条：取消在左，修改与确认在右。破坏性确认整条替换，不并排顶主按钮。 */
+.ingest-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ingest-action-bar__side,
+.ingest-action-bar__main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ingest-action-bar .ui-action {
+  border-radius: var(--pt-radius-md);
+}
+
+@media (max-width: 639px) {
+  .workflow-info-bar__inner {
+    gap: 0.35rem;
+    padding: 0.5rem 0.65rem;
+  }
+
+  .ingest-action-bar {
+    gap: 4px;
+  }
+
+  .ingest-action-bar__side,
+  .ingest-action-bar__main {
+    gap: 4px;
+  }
+
+  .ingest-action-bar .ui-action {
+    padding: 0.4rem 0.6rem;
+  }
+
+  .ingest-action-bar .ui-action--quiet {
+    padding: 0.4rem 0.45rem;
+  }
+}
+
+.ingest-action-bar--confirm {
+  justify-content: space-between;
+  gap: 12px;
+  width: min(22rem, 68vw);
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--rule-hair);
+  border-radius: var(--pt-radius-lg);
+  background: var(--paper-raised);
+}
+
+.ui-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.ui-action:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Secondary commit — still a button, never a meta tag */
+.ui-action--secondary {
+  border-color: var(--v4-line-strong);
+  background: var(--v4-panel-raised);
+  color: var(--v4-text);
+  font-weight: 600;
+}
+
+.ui-action--secondary:hover {
+  border-color: var(--v4-text-faint);
+  background: var(--v4-panel);
+  color: var(--v4-text);
+}
+
+/* Quiet dismiss / back — text weight, faint chrome */
+.ui-action--quiet {
+  min-height: 2.25rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--v4-text-muted);
+  font-weight: 600;
+}
+
+.ui-action--quiet:hover {
+  background: var(--v4-panel-muted);
+  color: var(--v4-text);
+}
+
+/* Info entry (layer C) — open drawers / inspect, not flow advance.
+   Same family as InfoHint: bordered muted panel + muted ink; accent soft on hover.
+   Must NOT reuse ui-action--quiet (E dismiss/back). Solid wine stays on E primary. */
+.ui-action--info {
+  min-height: 2.25rem;
+  border-color: var(--v4-line);
+  background: var(--v4-panel-muted);
+  color: var(--v4-text-muted);
+  font-weight: 600;
+}
+
+.ui-action--info:hover {
+  border-color: var(--v4-line-strong);
+  background: var(--v4-accent-soft);
+  color: var(--v4-accent-strong);
+}
+
+.ui-action--info:focus-visible {
+  border-color: var(--v4-accent);
+  color: var(--v4-text);
+}
+
+/* Destructive — hover only via danger color-mix（禁裸粉红 rgba） */
+.ui-action--danger {
+  border-color: color-mix(in srgb, var(--v4-danger) 35%, transparent);
+  background: color-mix(in srgb, var(--v4-danger) 10%, transparent);
+  color: var(--v4-danger);
+}
+
+.ui-action--danger:hover {
+  border-color: color-mix(in srgb, var(--v4-danger) 55%, transparent);
+  background: color-mix(in srgb, var(--v4-danger) 16%, transparent);
+}
+
+/* Quiet + danger：列表删除等图标钮 */
+.ui-action--quiet.ui-action--danger {
+  border-color: transparent;
+  background: transparent;
+  color: var(--v4-text-muted);
+}
+
+.ui-action--quiet.ui-action--danger:hover {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--v4-danger) 12%, transparent);
+  color: var(--v4-danger);
+}
+
+.ui-action--lg {
+  min-height: 2.5rem; /* 40 */
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+}
+
+/* Icon-only square — 默认 36；sm 场景用 --icon-sm = 32 */
+.ui-action--icon {
+  width: 2.25rem;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+}
+
+.ui-action--icon-sm {
+  width: 2rem;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0;
+}
+
+/*
+ * Hero — 空态等大 CTA 变体（若再用）。
+ * 高 48 · 圆角与普通按钮同为 6px；不发光（DESIGN.md §5）。
+ * 当前导入空态双入口用 .ui-action--secondary 横排，不用 hero。
+ */
+.ui-action--hero {
+  min-height: 3rem;
+  min-width: 8.5rem;
+  padding: 0.65rem 1.75rem;
+  border-radius: var(--pt-radius-md);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.ui-action--hero:not(.ui-action--secondary) {
+  border-color: transparent;
+  background: var(--v4-accent);
+  color: var(--v4-accent-ink);
+}
+
+.ui-action--hero:not(.ui-action--secondary):hover {
+  border-color: transparent;
+  background: var(--accent-hover);
+  color: var(--v4-accent-ink);
+}
+
+.ui-action--hero.ui-action--secondary {
+  background: color-mix(in srgb, var(--v4-panel-raised) 70%, transparent);
+  color: var(--v4-text-muted);
+}
+
+.ui-action--hero.ui-action--secondary:hover {
+  background: var(--v4-panel-raised);
+  color: var(--v4-text);
+}
+
+/* —— Shell triad：elevation token（EP-0.2）—— */
+.ui-modal {
+  width: 100%;
+  max-width: 24rem;
+  border-radius: var(--pt-radius-xl);
+  border: 1px solid var(--v4-line-strong);
+  background: var(--v4-panel-raised);
+  padding: var(--ds-pad-card);
+  text-align: left;
+  box-shadow: var(--elevation-3);
+}
+
+.ui-modal--wide {
+  max-width: 56rem;
+}
+
+.ui-menu {
+  min-width: 12rem;
+  overflow: hidden;
+  border-radius: var(--pt-radius-lg);
+  border: 1px solid var(--v4-line-strong);
+  background: var(--v4-panel-raised);
+  box-shadow: var(--elevation-2);
+}
+
+.ui-toast {
+  border-radius: var(--pt-radius-lg);
+  border: 1px solid var(--v4-line-strong);
+  background: var(--v4-panel-raised);
+  box-shadow: var(--elevation-2);
+}
+
+.app-main-pad {
+  box-sizing: border-box;
+  display: flex;
+  height: 100dvh;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: calc(var(--tray-h) + var(--info-bar-h));
+  padding-bottom: var(--tray-h);
+  /* Flex scroll chain: workspace must be allowed to shrink below content height */
+  min-height: 0;
+}
+
+.app-main-pad > * {
+  min-height: 0;
+}
+
+.app-workspace {
+  min-height: 0;
+}
+
+.source-identity-rail {
+  align-self: start;
+  min-height: 0;
+  height: auto;
+}
+
+@media (min-width: 1024px) {
+  .source-identity-rail {
+    align-self: stretch;
+    height: 100%;
+  }
+}
+
+/* 封面满铺：宽度贴卡片两边、顶部用卡片内圆角；盒子按 2:3，cover 裁切不变形。
+   lg 上左栏高度只跟右栏走（contain: size），封面可以在 min-height（由 JS 按左栏高度给出）之上
+   向简介让出高度：空间够时是完整 2:3，不够时从下方裁一点，再不够才折叠简介。 */
+.source-identity-rail__poster {
+  aspect-ratio: 2 / 3;
+  width: 100%;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: calc(var(--pt-radius-lg) - 1px) calc(var(--pt-radius-lg) - 1px) 0 0;
+  background: var(--v4-panel-muted);
+}
+
+.source-identity-rail__poster img {
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+
+/* 空间紧时「手动匹配」收成封面右下角的放大镜：32px 实色纸钮，墨色图标，酒红焦点环。
+   ::before 把可点区域扩到 44px。模式切换不做动画。不用毛玻璃。 */
+.source-identity-rail__rematch-fab {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper-raised);
+  color: var(--ink-strong);
+  cursor: pointer;
+}
+
+.source-identity-rail__rematch-fab::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+}
+
+.source-identity-rail__rematch-fab:hover {
+  background: var(--paper-raised);
+  color: var(--accent-text);
+}
+
+.source-identity-rail__rematch-fab:focus-visible {
+  outline: var(--focus-ring-width) solid var(--accent);
+  outline-offset: 2px;
+}
+
+.source-identity-rail__rematch-tip {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 3px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  background: var(--paper-raised);
+  color: var(--ink-strong);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  box-shadow: var(--pt-elev-float);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.source-identity-rail__rematch-fab:hover .source-identity-rail__rematch-tip,
+.source-identity-rail__rematch-fab:focus-visible .source-identity-rail__rematch-tip {
+  visibility: visible;
+}
+
+@media (min-width: 1024px) {
+  .source-identity-rail {
+    contain: size;
+    overflow: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .source-identity-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .source-identity-rail[data-synopsis-expanded] {
+    overflow: hidden auto;
+  }
+
+  /* 封面优先：完整 2:3、不收缩；极矮窗口由 JS 给出等比缩小后的高度，图片 contain 居中，两侧露纸色，不裁切。 */
+  .source-identity-rail__poster {
+    flex: 0 0 auto;
+    background: var(--paper-sunken);
+  }
+
+  .source-identity-rail__poster img {
+    object-fit: contain;
+    object-position: 50% 50%;
+  }
+
+  .source-identity-rail__body {
+    flex: 1 0 auto;
+  }
+
+  /* 展开后全文可能超出：封面不动，简介列内滚动。 */
+  .source-identity-rail[data-synopsis-expanded] .source-identity-rail__body {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+.source-identity-rail__toggle {
+  position: relative;
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 4px;
+  /* 版面只占 28px，紧贴简介；::before 上下各扩 8px，触控区 44px（简介列 pb-2/-mb-2 留出下方 8px，不被滚动容器裁掉）。 */
+  min-height: 28px;
+  /* 简介列左右各留 4px（-mx-1 px-1），按钮用这 4px 做 hover 底和内嵌焦点环，文字仍与正文左对齐。 */
+  margin-left: -4px;
+  padding: 0 8px 0 4px;
+  border-radius: var(--pt-radius-md);
+  color: var(--accent-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.source-identity-rail__toggle::before {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
+
+.source-identity-rail__toggle:hover {
+  background: var(--accent-soft);
+}
+
+.source-identity-rail__toggle.v4-focus-ring:focus-visible {
+  outline-offset: -2px;
+}
+
+/* 标题行：思源宋体只给主标题。原名次级；年份更小、更静，紧贴片名，不单独占一槽把片名截出空洞。
+ * 一行放得下：「主标题 原名 年份」；放不下：「主标题 年份」/「原名」。年份不省略。 */
+.source-identity-rail__line {
+  display: flex;
+  align-items: baseline;
+  width: 100%;
+  min-width: 0;
+  gap: 0.35em;
+}
+
+.source-identity-rail__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
+}
+
+.source-identity-rail__main {
+  font-weight: 700; /* 思源宋体只有 500/700，主标题用粗的一档 */
+}
+
+.source-identity-rail__alt {
+  font-family: var(--font-sans);
+  font-size: 0.75em;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--v4-text-muted);
+}
+
+.source-identity-rail__year {
+  flex: none;
+  font-family: var(--font-sans);
+  font-size: 0.62em;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1023px) {
+  .ingest-shell--ready {
+    overflow-y: auto;
+  }
+}
+
+.ui-modal-layer {
+  z-index: var(--z-modal);
+}
+
+/* 矮视口（如 720）不要把对话框垂直居中到顶托盘下面。 */
+.ui-modal-layer.ui-modal-layer--below-tray {
+  align-items: start;
+  overflow: auto;
+  padding-top: calc(var(--tray-h) + 12px);
+}
+
+@media (min-height: 820px) {
+  .ui-modal-layer.ui-modal-layer--below-tray {
+    align-items: center;
+    padding-top: 1rem;
+  }
+}
+
+.v4-focus-ring:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.font-mono {
+  letter-spacing: 0.01em;
+}
+
+.timeline-row-deferred {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}
+
+@media (min-width: 768px) and (max-height: 800px) {
+  .ingest-shell {
+    padding-top: var(--ds-gap-section);
+    padding-bottom: var(--ds-gap-section);
+  }
+
+  .ingest-empty,
+  .ingest-drop-zone {
+    gap: 0.75rem;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .ingest-stage.is-empty {
+    min-height: min(26rem, calc(100vh - 9.5rem));
+  }
+
+  .ingest-local-add__title {
+    font-size: clamp(1.65rem, 5vw, 2rem);
+  }
+
+  .ingest-local-add__entries {
+    width: min(100%, 22rem);
+  }
+
+  .ingest-local-add__entry.ui-action {
+    min-width: 0;
+    padding: 0.5rem 0.85rem;
+  }
+
+  .ingest-local-add__formats {
+    font-size: 0.625rem;
+  }
+}
+
+/*
+ * Landscape / short viewport: cream content must clear the fixed bottom tray.
+ * Prefer scroll over clipping so formats footnote stays reachable.
+ */
+@media (max-height: 480px), (orientation: landscape) and (max-height: 520px) {
+  .app-main-pad {
+    /* Keep tray padding; allow the workspace column to scroll if needed */
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .ingest-shell {
+    padding-top: var(--ds-gap-section);
+    padding-bottom: var(--ds-gap-section);
+    /* Extra bottom slack so formats footnote clears the bottom tray */
+    scroll-padding-bottom: calc(var(--tray-h) + 0.5rem);
+  }
+
+  .ingest-stage.is-empty {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .ingest-local-add {
+    justify-content: flex-start;
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+    min-height: 0;
+  }
+
+  .ingest-local-add__formats {
+    margin-top: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
+}
+
+/* Keyframe animations */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in-up {
+  animation: fadeInUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Previously referenced but undefined — subtle fade for lyric layers etc. */
+.animate-fade-in {
+  animation: fadeIn var(--v5-dur) var(--v5-ease) both;
+}
+
+/* Dropdown enter (replaces the unwired tailwindcss-animate `animate-in` classes). */
+@keyframes dropdownPop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dropdown-pop {
+  animation: dropdownPop var(--v5-dur-fast) var(--v5-ease) both;
+}
+
+/* Previously referenced but undefined — Firefox thin scrollbars (WebKit handled globally). */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+/* Press is a darker surface. No scale, translate, or glow. */
+button:not(:disabled):active {
+  transform: none;
+}
+
+/* 关灯模式：全屏压暗层，盖过双托盘；放映区提到 --z-dim-stage 之上保持点亮。 */
+.lights-off-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dim);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  /* 暗幕挂在 portal 上、不在 theater 作用域内，所以直接用关灯纸面的近黑暖灰。 */
+  background: color-mix(in srgb, #0d0c0b 90%, transparent);
+}
+
+.lights-off-stage {
+  position: relative;
+  z-index: var(--z-dim-stage);
+}
+
+/* ── 关灯二期：舞台自身的灯光编排 ─────────────────────────────
+   关灯时舞台挂 data-paper="theater"：底色、线、字跟着 paper-tokens 的近黑暖灰走。
+   不再有电视背后的彩色环境光，也不用毛玻璃（DESIGN.md §5）。
+   放映厅里的条、钮、停靠面板都读 --paper-* / --rule-*，在 chrome 与 theater 两个作用域下自动换值。 */
+.screen-sim-root {
+  transition: background-color 680ms var(--v5-ease);
+}
+
+[data-paper="theater"] .screen-sim-root {
+  background-color: var(--paper-desk);
+}
+
+.screen-sim-frame {
+  transition: border-color 680ms var(--v5-ease);
+}
+
+[data-paper="theater"] .screen-sim-frame {
+  border-color: var(--rule-hair);
+  box-shadow: none;
+}
+
+.theater-system-chrome {
+  max-width: 100%;
+}
+
+.theater-chrome-bar {
+  background: var(--paper-raised);
+  box-shadow: none;
+}
+
+.theater-chrome-chip {
+  background: var(--paper-sheet);
+}
+
+.theater-chrome-chip:hover {
+  background: var(--paper-sunken);
+}
+
+.theater-stage-chrome {
+  transition: opacity var(--v5-dur-slow) var(--v5-ease);
+}
+
+/* 关灯后 JS 已隐藏按钮，进度条保持可拖；不再息屏透明度 */
+[data-paper="theater"] .theater-stage-chrome {
+  opacity: 1;
+}
+
+.theater-chrome-bar--lights-off {
+  background: var(--paper-sheet);
+  border-color: var(--rule-hair);
+  box-shadow: none;
+  padding-inline: 0.65rem;
+}
+
+/* 放映厅停靠面板：实色纸面，关灯时随 data-paper="theater" 变成近黑。 */
+.theater-style-shell {
+  border: 1px solid var(--rule-hair);
+  background: var(--paper-sheet);
+  box-shadow: none;
+}
+
+.theater-style-drawer {
+  background: transparent;
+  color: var(--v4-text);
+}
+
+.theater-style-drawer .glass-slider-input,
+.theater-style-drawer .glass-slider-input::-webkit-slider-runnable-track,
+.theater-style-drawer .glass-slider-input::-moz-range-track {
+  background: var(--rule-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-sim-root,
+  .screen-sim-frame,
+  .theater-stage-chrome {
+    transition: none;
+  }
+}
+
+@keyframes subtitleMarquee {
+  0%, 12% {
+    transform: translateX(0);
+  }
+  78%, 90% {
+    transform: translateX(-48%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.hover-marquee {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.hover-marquee-content {
+  display: inline-block;
+  min-width: max-content;
+}
+
+.hover-marquee:hover .hover-marquee-content,
+.hover-marquee:focus-within .hover-marquee-content {
+  /* 400ms 起步延迟：略过鼠标扫过，只在真正停留时开始滚动。 */
+  animation: subtitleMarquee 11s ease-in-out 0.4s infinite;
+  will-change: transform;
+}
+
+.action-required-button {
+  background: var(--v4-accent);
+  border: 1px solid var(--accent-press);
+  color: var(--v4-accent-ink);
+}
+
+.action-required-button:hover {
+  background: var(--accent-hover);
+  color: var(--v4-accent-ink);
+}
+
+.action-required-button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .hover-marquee:hover .hover-marquee-content,
+  .hover-marquee:focus-within .hover-marquee-content {
+    animation: none;
+  }
+}
+
+/* Dial Gauge Form Style — paper surface + wine accent */
+.v9-dial-gauge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--v4-panel);
+  border: 1px solid var(--v4-line);
+  border-radius: var(--radius-md);
+  padding: 5px 12px;
+}
+
+.v9-dial-gauge-label {
+  font-size: 0.875rem;
+  color: var(--v4-text-muted);
+  font-weight: 600;
+  text-transform: none;
+}
+
+.v9-dial-gauge-input {
+  width: 56px;
+  background: transparent;
+  border: none;
+  color: var(--v4-accent-strong);
+  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  outline: none;
+  text-align: center;
+}
+
+.v9-dial-gauge-value {
+  font-size: 0.875rem;
+  color: var(--v4-accent-strong);
+  font-weight: 600;
+  font-family: var(--font-mono);
+}
+
+/* Range input styling for dial slider */
+.v9-timeline-dial-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--v4-line);
+  outline: none;
+  cursor: pointer;
+}
+
+.v9-timeline-dial-slider::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--v4-accent) 78%, transparent) 0 var(--timeline-progress, 0%),
+    var(--v4-line) var(--timeline-progress, 0%) 100%
+  );
+}
+
+.v9-timeline-dial-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--v4-accent-strong);
+  border: 2px solid var(--v4-panel-raised);
+  margin-top: -5px;
+}
+
+.v9-timeline-dial-slider::-moz-range-track {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--v4-line);
+}
+
+.v9-timeline-dial-slider::-moz-range-progress {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--v4-accent) 78%, transparent);
+}
+
+.v9-timeline-dial-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--v4-accent-strong);
+  border: 2px solid var(--v4-panel-raised);
+}
+
+/* Hide Spinners in input number */
+.no-spin::-webkit-inner-spin-button,
+.no-spin::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Range input — paper panels */
+.glass-slider-input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  background: var(--rule-strong);
+  border-radius: var(--radius-xs);
+  outline: none;
+  cursor: pointer;
+}
+
+.glass-slider-input::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 5px;
+  background: var(--rule-strong);
+  border-radius: var(--radius-xs);
+}
+
+.glass-slider-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--paper-raised);
+  border: 2.5px solid var(--accent);
+  margin-top: -5.5px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.glass-slider-input::-webkit-slider-thumb:active {
+  background: var(--paper-sunken);
+}
+
+.glass-slider-input::-moz-range-track {
+  height: 5px;
+  background: var(--rule-strong);
+  border-radius: var(--radius-xs);
+}
+
+.glass-slider-input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--paper-raised);
+  border: 2.5px solid var(--accent);
+}
+
+.glass-lens-active {
+  background: var(--accent-soft) !important;
+  outline: 1px solid var(--accent-line);
+  outline-offset: -1px;
+  transition: background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Custom Slim Scrollbar — paper canvas */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: var(--radius-pill);
+  transition: all 0.3s ease;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--rule-control) !important;
+}
+
+/* ==========================================================================
+   Height-Aware Layout Optimizations
+   Prevents vertical content clipping on short screens or split views.
+   ========================================================================== */
+@media (min-width: 1024px) and (min-height: 800px) {
+  .desktop-panel-fit-hidden {
+    height: 100% !important;
+    overflow: hidden !important;
+  }
+}
+@media (max-width: 1023px), (max-height: 799px) {
+  .desktop-panel-fit-hidden {
+    height: auto !important;
+    overflow: visible !important;
+  }
+}
+
+/* 复核「已核对」开关：关 = 空框描边；开 = 实心强调色 + ✓，一眼区分 */
+.review-check__box {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  border: 1.5px solid currentColor;
+  opacity: 0.7;
+}
+.review-check--on {
+  background: var(--v4-accent);
+  border-color: var(--v4-accent);
+  color: var(--v4-accent-ink);
+}
+
+/* Act 1 → Act 2（进入工作台）的 View Transition：整页交叉淡入，0.25 s；减少动态 0.15 s 纯淡入淡出。
+   只在 html[data-act-transition] 时生效（stageFlags.enterWorkbenchTransition），别处不用 VT。 */
+html[data-act-transition]::view-transition-old(root),
+html[data-act-transition]::view-transition-new(root) {
+  animation-duration: 0.25s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-act-transition]::view-transition-old(root),
+  html[data-act-transition]::view-transition-new(root) {
+    animation-duration: 0.15s;
+    animation-timing-function: linear;
+  }
+}
+
+
+/* ==========================================================================
+   Paper Ledger Intake Sheet (IngestDesk + DeskVolumeIcon)
+   ========================================================================== */
+:root {
+  --desk-surface: var(--paper-sheet);
+}
+
+html[data-theme="dark"] {
+  --desk-surface: var(--paper-sheet);
+}
+
+.desk-stage-shell {
+  background-color: var(--desk-surface);
+}
+
+.ingest-stage.is-empty .ingest-local-add.desk-stage-shell {
+  border: 0;
+  background-color: transparent;
+}
+
+.desk-stage-shell--mounted {
+  width: 100%;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--studio-radius-card);
+  background: var(--paper-sheet);
+  box-shadow: var(--studio-elev-card);
+  overflow: visible;
+  transition: border-color 160ms ease-out, box-shadow 180ms ease-out;
+}
+
+.desk-stage-shell--mounted[data-desk-dragging="true"] {
+  border-color: var(--accent);
+}
+
+/* Live kinetic pulse indicator for Ingest Ceremony header */
+.studio-pulse-dot {
+  position: relative;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.studio-pulse-dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent-line);
+  animation: studioPulseRing 1.4s cubic-bezier(0.2, 0, 0, 1) infinite;
+}
+
+@keyframes studioPulseRing {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-pulse-dot::after {
+    animation: none;
+    opacity: 0.55;
+  }
+}
+
+/* Drop banner inside mounted ledger */
+.desk-drop-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: calc(var(--studio-radius-card) - 1px) calc(var(--studio-radius-card) - 1px) 0 0;
+  border-bottom: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Elevated Paper Header Band */
+.desk-sheet-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 14px 18px;
+  border-radius: calc(var(--studio-radius-card) - 1px) calc(var(--studio-radius-card) - 1px) 0 0;
+  border-bottom: 1px solid var(--rule-hair);
+  background: var(--paper-raised);
+}
+
+.desk-stage-shell--mounted[data-desk-dragging="true"] .desk-sheet-header {
+  border-radius: 0;
+}
+
+.desk-sheet-header--ceremony {
+  justify-content: center;
+  padding: 20px 18px;
+}
+
+/* Source Attribute Toggle Chips (checkbox semantics, tactile hairline border) */
+.desk-source-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--pt-radius-sm);
+  border: 1px solid var(--rule-control);
+  background: var(--paper-sheet);
+  color: var(--ink-body);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 140ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
+}
+
+.desk-source-chip:hover {
+  border-color: var(--rule-strong);
+  color: var(--ink-strong);
+}
+
+.desk-source-chip:has(:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.desk-source-chip.is-checked {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.desk-source-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid var(--rule-control);
+  background: var(--paper-raised);
+  color: var(--accent-ink);
+  transition: border-color 140ms ease-out, background-color 140ms ease-out;
+}
+
+.desk-source-chip.is-checked .desk-source-box {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+/* Contextual Prefix / View Switch Strip */
+.desk-context-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--rule-hair);
+  background: color-mix(in srgb, var(--paper-sunken) 65%, var(--paper-sheet));
+}
+
+/* Segmented List / Stack Switcher */
+.desk-view-segment {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--pt-radius-md);
+  border: 1px solid var(--rule-hair);
+  background: var(--paper-sunken);
+  gap: 2px;
+}
+
+.desk-view-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: var(--pt-hit-min);
+  padding: 0 10px;
+  border-radius: calc(var(--pt-radius-md) - 2px);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: color 140ms ease-out;
+}
+
+.desk-view-tab:hover {
+  color: var(--ink-strong);
+}
+
+.desk-view-tab:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.desk-view-tab.is-active {
+  color: var(--ink-strong);
+}
+
+.desk-view-tab-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--paper-raised);
+  border: 1px solid var(--rule-hair);
+}
+
+/* Paper Ledger Rows */
+.desk-ledger-list,
+.desk-stack-list {
+  max-height: min(460px, 54vh);
+  overflow-y: auto;
+}
+
+.desk-ledger-item + .desk-ledger-item,
+.desk-stack-group + .desk-stack-group {
+  border-top: 1px solid var(--rule-hair);
+}
+
+.desk-ledger-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 5.75rem auto auto;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 11px 18px;
+  transition: background-color 140ms ease-out;
+}
+
+.desk-ledger-row:hover {
+  background: color-mix(in srgb, var(--paper-raised) 62%, var(--paper-sheet));
+}
+
+.desk-ledger-item.is-rejected .desk-ledger-row {
+  background: color-mix(in srgb, var(--state-danger) 5%, var(--paper-sheet));
+}
+
+.desk-ledger-lang {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.desk-ledger-size {
+  min-width: 3.5rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.desk-ledger-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: var(--pt-hit-min);
+}
+
+.desk-ledger-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--pt-hit-min);
+  height: var(--pt-hit-min);
+  border-radius: var(--pt-radius-sm);
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+
+.desk-ledger-icon-btn:hover {
+  background: var(--paper-sunken);
+  color: var(--ink-strong);
+}
+
+.desk-ledger-icon-btn:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.desk-ledger-icon-btn.desk-ledger-remove {
+  color: var(--ink-faint);
+}
+
+.desk-ledger-row:hover .desk-ledger-icon-btn.desk-ledger-remove,
+.desk-stack-row:hover .desk-ledger-icon-btn.desk-ledger-remove,
+.desk-ledger-icon-btn.desk-ledger-remove:focus-visible {
+  color: var(--ink-muted);
+}
+
+.desk-ledger-icon-btn.desk-ledger-remove:hover {
+  background: color-mix(in srgb, var(--state-danger) 10%, var(--paper-sheet));
+  color: var(--state-danger);
+}
+
+/* Archive & Stack Expanded Drawer */
+.desk-drawer {
+  border-top: 1px solid var(--rule-hair);
+  background: color-mix(in srgb, var(--paper-sunken) 70%, var(--paper-sheet));
+  padding: 8px 18px 10px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.desk-drawer--chips {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 10px;
+  padding-bottom: 12px;
+}
+
+.desk-drawer-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 2px 0;
+}
+
+/* Organized Stack Rows + Unified DeskVolumeIcon Stack */
+.desk-stack-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 5.75rem auto;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 18px;
+  transition: background-color 140ms ease-out;
+}
+
+.desk-stack-row:hover {
+  background: color-mix(in srgb, var(--paper-raised) 62%, var(--paper-sheet));
+}
+
+.desk-volume-plate {
+  position: absolute;
+  width: 24px;
+  height: 28px;
+  border-radius: 3px;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper-sunken);
+}
+
+.desk-volume-plate--back {
+  transform: translate(3px, -3px);
+  opacity: 0.72;
+}
+
+.desk-volume-plate--mid {
+  transform: translate(1.5px, -1.5px);
+  background: var(--paper-sheet);
+}
+
+.desk-volume-count {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  z-index: 20;
+  padding: 1px 4px;
+  border-radius: 4px;
+  border: 1px solid var(--paper-sheet);
+  background: var(--ink-strong);
+  color: var(--paper-raised);
+  font-family: var(--pt-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.desk-kind-badge {
+  font-family: var(--pt-font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: var(--pt-radius-sm);
+  background: var(--paper-sunken);
+  border: 1px solid var(--rule-hair);
+  color: var(--ink-body);
+  white-space: nowrap;
+}
+
+.desk-ep-chip {
+  font-family: var(--pt-font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  min-height: var(--pt-hit-min);
+  padding: 0 10px;
+  border-radius: var(--pt-radius-sm);
+  background: var(--paper-raised);
+  border: 1px solid var(--rule-hair);
+  color: var(--ink-strong);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.desk-ep-chip.has-remove {
+  padding-right: 0;
+}
+
+.desk-ep-chip-x {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  width: var(--pt-hit-min);
+  height: var(--pt-hit-min);
+  padding: 0;
+  border-radius: 0 calc(var(--pt-radius-sm) - 1px) calc(var(--pt-radius-sm) - 1px) 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+
+.desk-ep-chip-x:hover {
+  color: var(--state-danger);
+  background: color-mix(in srgb, var(--state-danger) 10%, var(--paper-raised));
+}
+
+.desk-ep-chip-x:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Integrated Footer Bar (Flush Inside Sheet) */
+.desk-footer-bar {
+  border-top: 1px solid var(--rule-hair);
+  border-radius: 0 0 calc(var(--studio-radius-card) - 1px) calc(var(--studio-radius-card) - 1px);
+  background: var(--paper-raised);
+  padding: 11px 18px;
+}
+
+.desk-footer-row,
+.desk-footer-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.desk-footer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.desk-footer-cta {
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 639px) {
+  .desk-sheet-header,
+  .desk-context-strip,
+  .desk-ledger-row,
+  .desk-stack-row,
+  .desk-footer-bar {
+    padding-inline: 14px;
+  }
+
+  .desk-sheet-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .desk-ledger-row {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 8px 10px;
+  }
+
+  .desk-ledger-size {
+    display: none;
+  }
+
+  .desk-stack-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px 10px;
+  }
+
+  .desk-stack-row .desk-ledger-lang {
+    display: none;
+  }
+
+  .desk-drawer {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .desk-footer-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .desk-footer-cta,
+  .desk-footer-cta .workflow-continue-in-flow,
+  .desk-footer-cta .ui-action {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desk-source-chip,
+  .desk-source-box,
+  .desk-stage-shell--mounted {
+    transition-duration: 0.01ms;
+  }
+}
